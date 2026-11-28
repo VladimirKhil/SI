@@ -28,5 +28,5 @@ internal interface ISelectionStrategy
     /// <summary>
     /// Moves the game backwards.
     /// </summary>
-    void MoveBack() { }
+    bool MoveBack() => false;
 }

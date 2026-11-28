@@ -37,7 +37,7 @@ public sealed class QuestionEngine : IQuestionEngine
 
     public bool CanNext => _script != null && _stepIndex < _script.Steps.Count;
 
-    public bool CanMoveBack => _lastContentStepIndex > -1 && _lastContentStartIndex > 0;
+    public bool CanMoveBack => _lastContentStepIndex > -1 && (_lastContentStartIndex > 0 || _answerPhase == AnswerPhase.Asking);
 
     public string QuestionTypeName { get; } = "";
 
@@ -88,7 +88,7 @@ public sealed class QuestionEngine : IQuestionEngine
         {
             var step = _script.Steps[_stepIndex];
 
-            if (step.Type != StepTypes.ShowContent)
+            if (step.Type != StepTypes.ShowContent && step.Type != StepTypes.AskAnswer)
             {
                 _lastContentStepIndex = -1;
             }
@@ -568,16 +568,23 @@ public sealed class QuestionEngine : IQuestionEngine
 
     private void SkipQuestion() => _stepIndex = _script?.Steps.Count ?? 0;
 
-    public void MoveBack()
+    public bool MoveBack()
     {
         if (!CanMoveBack)
         {
-            return;
+            return false;
         }
 
         _stepIndex = _lastContentStepIndex;
-        _contentIndex = _lastContentStartIndex - 1;
+        _contentIndex = Math.Max(_lastContentStartIndex - 1, 0);
+
+        if (_answerPhase == AnswerPhase.Asking)
+        {
+            _answerPhase = AnswerPhase.None;
+        }
+
         PlayNext();
+        return true;
     }
 
     private void MoveToContent(int stepIndex, int maxContentIndex, int contentIndex)

@@ -695,25 +695,6 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
 
     private void ClearMediaContent() => _state.QuestionPlay.MediaContentCompletions.Clear();
 
-    private void MoveBackContent()
-    {
-        if (_completion != null)
-        {
-            _completion();
-            _completion = null;
-        }
-
-        _continuation = null;
-        _state.IsPartial = false;
-        _state.IsPlayingMedia = false;
-        _state.IsPlayingMediaPaused = false;
-        _state.MoveNextBlocked = false;
-
-        Engine.MoveBack();
-
-        _tasksHistory.AddLogEntry("Moved back to previous content");
-    }
-
     internal void OnContentBackgroundAudio(ContentItem contentItem)
     {
         _state.IsPartial = false;
@@ -1987,6 +1968,9 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
         ScheduleExecution(Tasks.AskAnswer, 1, force: true);
     }
 
+    /// <remarks>
+    /// You should return `true` only when you have scheduled a new task.
+    /// </remarks>
     private (bool, Tasks) ProcessStopReason(Tasks task, int arg)
     {
         var stop = true;
@@ -2082,16 +2066,24 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
                         break;
 
                     case MoveDirections.Back:
-                        if (Engine.CanMoveBackContent)
-                        {
-                            MoveBackContent();
-                            _stopReason = StopReason.None;
-                            return (stop, newTask);
-                        }
-
                         if (Engine.CanMoveBack)
                         {
-                            Engine.MoveBack();
+                            if (_completion != null)
+                            {
+                                _completion();
+                                _completion = null;
+                            }
+
+                            _continuation = null;
+                            _state.IsPartial = false;
+                            _state.IsPlayingMedia = false;
+                            _state.IsPlayingMediaPaused = false;
+                            _state.MoveNextBlocked = false;
+
+                            stop = Engine.MoveBack();
+
+                            _stopReason = StopReason.None;
+                            return (stop, newTask);
                         }
                         else
                         {

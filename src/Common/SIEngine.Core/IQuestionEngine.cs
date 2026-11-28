@@ -64,7 +64,7 @@ public interface IQuestionEngine
     /// Replays the previous content item of the current content step.
     /// Does nothing if <see cref="CanMoveBack"/> is <c>false</c>.
     /// </summary>
-    void MoveBack();
+    bool MoveBack();
 
     /// <summary>
     /// Moves the execution directly to the answer display stage, skipping intermediate steps.
