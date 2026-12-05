@@ -205,11 +205,8 @@
     </Style>
     
     <ControlTemplate x:Key="{ComponentResourceKey ResourceId=SubmenuContent, TypeInTargetAssembly={x:Type FrameworkElement}}" TargetType="{x:Type ContentControl}">
-        <Border Background="#F5F5F5" BorderBrush="#FF959595" BorderThickness="1">
+        <Border Background="{DynamicResource MahApps.Brushes.ThemeBackground}" BorderBrush="{DynamicResource MahApps.Brushes.Gray5}" BorderThickness="1">
             <Grid>
-                <Rectangle Fill="#F1F1F1" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="2" Width="28"/>
-                <Rectangle Fill="#E2E3E3" HorizontalAlignment="Left" Margin="30,2,0,2" Width="1"/>
-                <Rectangle Fill="White" HorizontalAlignment="Left" Margin="31,2,0,2" Width="1"/>
                 <ContentPresenter Margin="1,0" Grid.ColumnSpan="2"/>
             </Grid>
         </Border>
@@ -551,6 +548,7 @@
             Value="{Binding VerticalContentAlignment, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
         
         <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Text}"/>
         <Setter Property="Template" Value="{StaticResource SubmenuItemTemplateKey1}"/>
         
         <Style.Triggers>

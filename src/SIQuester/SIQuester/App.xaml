@@ -292,7 +292,14 @@
                 x:Key="TextBoxBackgroundBrush"
                 Color="{Binding Theme, Source={x:Static m:AppSettings.Default}, Converter={StaticResource TextBoxBackgroundColorConverter}, FallbackValue=#00FFFFFF, TargetNullValue=#00FFFFFF}" />
 
+            <ContextMenu x:Key="TextBoxContextMenu" x:Shared="False">
+                <MenuItem Command="ApplicationCommands.Cut" />
+                <MenuItem Command="ApplicationCommands.Copy" />
+                <MenuItem Command="ApplicationCommands.Paste" />
+            </ContextMenu>
+
             <Style x:Key="CommonTextBox" TargetType="{x:Type TextBox}">
+                <Setter Property="ContextMenu" Value="{DynamicResource TextBoxContextMenu}" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="TextWrapping" Value="Wrap" />
@@ -437,7 +444,7 @@
                                     PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}"
                                     VerticalOffset="-1"
                                     Focusable="false">
-                                    <Border Background="#F5F5F5" BorderBrush="#FF959595" BorderThickness="1">
+                                    <Border Background="{DynamicResource MahApps.Brushes.ThemeBackground}" BorderBrush="{DynamicResource MahApps.Brushes.Gray5}" BorderThickness="1">
                                         <ScrollViewer
                                             Style="{DynamicResource {ComponentResourceKey ResourceId=MenuScrollViewer, TypeInTargetAssembly={x:Type FrameworkElement}}}"
                                             CanContentScroll="true">
@@ -868,7 +875,8 @@
                 </Setter>
             </Style>
 
-            <Style x:Key="{x:Type MenuItem}" TargetType="{x:Type MenuItem}">
+            <Style x:Key="{x:Type MenuItem}" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource MahApps.Styles.MenuItem}">
+                            <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Text}" />
                 <Setter Property="HeaderedItemsControl.HeaderTemplate">
                     <Setter.Value>
                         <DataTemplate>
@@ -1227,13 +1235,13 @@
                                             <Setter Property="Background" Value="Transparent" />
                                         </Style>
 
-                                        <Style x:Key="MenuMenuHeader" TargetType="MenuItem">
+                                        <Style x:Key="MenuMenuHeader" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                             <Setter Property="VerticalAlignment" Value="Stretch" />
                                             <Setter Property="VerticalContentAlignment" Value="Stretch" />
 
                                             <Setter Property="ItemContainerStyle">
                                                 <Setter.Value>
-                                                    <Style TargetType="MenuItem">
+                                                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                                         <Setter Property="Padding" Value="5" />
                                                     </Style>
                                                 </Setter.Value>
@@ -1255,7 +1263,7 @@
                                         <ContentControl.Resources>
                                             <siqcv:MultiCostSetterConverter x:Key="MultiCostSetterConverter" />
 
-                                            <Style x:Key="SubMenuItem" TargetType="MenuItem">
+                                            <Style x:Key="SubMenuItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                                 <Setter
                                                     Property="Command"
                                                     Value="{Binding DataContext.SetCosts, RelativeSource={RelativeSource Mode=FindAncestor, AncestorLevel=1, AncestorType=Menu}}" />
@@ -1274,9 +1282,8 @@
 
                                             <Style x:Key="SubMenuTypeItem" TargetType="MenuItem">
                                                 <Setter Property="Padding" Value="5" />
-                                                <!-- Render this menu with the light look in every theme (MahApps dark menus hurt readability here). -->
-                                                <Setter Property="Background" Value="#FFF5F5F5" />
-                                                <Setter Property="Foreground" Value="#FF1E1E1E" />
+                                                <Setter Property="Background" Value="Transparent" />
+                                                <Setter Property="Foreground" Value="{DynamicResource MahApps.Brushes.Text}" />
 
                                                 <Setter Property="Template">
                                                     <Setter.Value>
@@ -1429,11 +1436,11 @@
                                                             </MenuItem.ItemsSource>
                                                             
                                                             <MenuItem.ItemContainerStyle>
-                                                                <Style TargetType="MenuItem">
+                                                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                                                     <Setter
                                                                         Property="Command"
                                                                         Value="{Binding DataContext.SelectLogo, RelativeSource={RelativeSource Mode=FindAncestor, AncestorLevel=1, AncestorType=Menu}}" />
-                                                                    
+
                                                                     <Setter Property="CommandParameter" Value="{Binding}" />
                                                                     
                                                                     <Setter Property="Header">
@@ -1701,14 +1708,14 @@
                                         <ContentControl.Resources>
                                             <siqcv:MediaArgsConverter x:Key="MediaArgsConverter" />
 
-                                            <Style x:Key="ContentCommands" TargetType="MenuItem">
+                                            <Style x:Key="ContentCommands" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                                 <Setter Property="Command" Value="{Binding Command}" />
                                                 <Setter Property="Header" Value="{Binding Name}" />
                                                 <Setter Property="CommandParameter" Value="{Binding Parameter}" />
                                                 <Setter Property="Padding" Value="5" />
                                             </Style>
 
-                                            <Style x:Key="SubMenuItemLink" TargetType="MenuItem">
+                                            <Style x:Key="SubMenuItemLink" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                                 <Setter
                                                     Property="Command"
                                                     Value="{Binding DataContext.LinkItem, RelativeSource={RelativeSource Mode=FindAncestor, AncestorLevel=1, AncestorType=Menu}}" />
@@ -1717,7 +1724,7 @@
                                                 <Setter Property="Header" Value="{Binding}" />
                                             </Style>
 
-                                            <Style x:Key="SubMenuItemTag" TargetType="MenuItem">
+                                            <Style x:Key="SubMenuItemTag" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                                                 <Setter
                                                     Property="Command"
                                                     Value="{Binding DataContext.AddTag, RelativeSource={RelativeSource Mode=FindAncestor, AncestorLevel=1, AncestorType=Menu}}" />
