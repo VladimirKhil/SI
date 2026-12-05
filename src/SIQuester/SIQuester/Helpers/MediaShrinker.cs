@@ -23,7 +23,26 @@ internal static class MediaShrinker
     // ----- Pictures -----
 
     /// <summary>
-    /// Re-encodes the picture: first lowers JPEG quality, then reduces the size step by step until it fits.
+    /// Longest side of a compressed picture. Pictures are shown in the game window, so Full HD is enough,
+    /// and every byte saved on extra pixels goes to quality.
+    /// </summary>
+    private const int MaxLongSide = 1920;
+
+    /// <summary>
+    /// JPEG quality range. Below the minimum, artifacts become visible, so the picture is downscaled instead.
+    /// </summary>
+    private const int MinJpegQuality = 70;
+
+    private const int MaxJpegQuality = 92;
+
+    /// <summary>
+    /// Downscale step when the picture does not fit even at the minimum quality.
+    /// </summary>
+    private const double ScaleStep = 0.85;
+
+    /// <summary>
+    /// Re-encodes the picture: keeps the largest size (up to <see cref="MaxLongSide" />) at which it fits with
+    /// acceptable quality, then picks the highest JPEG quality that still fits.
     /// Pictures with transparency stay PNG; others become JPEG. Animated GIF and AVIF are left as is.
     /// </summary>
     private static string? ShrinkImage(string path, long maxBytes)
@@ -55,48 +74,69 @@ internal static class MediaShrinker
 
         // Larger than a screen makes no sense in the game
         var longSide = Math.Max(source.PixelWidth, source.PixelHeight);
-        var scale = Math.Min(1.0, 2560.0 / longSide);
+        var scale = Math.Min(1.0, (double)MaxLongSide / longSide);
 
-        for (var attempt = 0; attempt < 14; attempt++)
+        for (var attempt = 0; attempt < 16; attempt++)
         {
             BitmapSource frame = scale < 0.999
                 ? new TransformedBitmap(source, new ScaleTransform(scale, scale))
                 : source;
 
-            byte[] data;
+            var data = keepTransparency
+                ? Encode(new PngBitmapEncoder(), frame)
+                : EncodeBestJpeg(new FormatConvertedBitmap(frame, PixelFormats.Bgr24, null, 0), maxBytes);
 
-            if (keepTransparency)
-            {
-                data = Encode(new PngBitmapEncoder(), frame);
-            }
-            else
-            {
-                var opaque = new FormatConvertedBitmap(frame, PixelFormats.Bgr24, null, 0);
-                data = Array.Empty<byte>();
-
-                foreach (var quality in new[] { 88, 80, 72, 64 })
-                {
-                    data = Encode(new JpegBitmapEncoder { QualityLevel = quality }, opaque);
-
-                    if (data.Length <= maxBytes)
-                    {
-                        break;
-                    }
-                }
-            }
-
-            if (data.Length <= maxBytes)
+            if (data != null && data.Length <= maxBytes)
             {
                 var output = CreateOutputPath(path, keepTransparency ? ".png" : ".jpg");
                 File.WriteAllBytes(output, data);
                 return output;
             }
 
-            scale *= 0.8;
+            scale *= ScaleStep;
         }
 
         return null;
     }
+
+    /// <summary>
+    /// Finds the highest JPEG quality at which the picture fits <paramref name="maxBytes" /> (binary search,
+    /// about five encodings).
+    /// </summary>
+    /// <returns>Encoded picture or null when it does not fit even at <see cref="MinJpegQuality" />.</returns>
+    private static byte[]? EncodeBestJpeg(BitmapSource frame, long maxBytes)
+    {
+        // One encoding is enough to see that this size needs downscaling
+        var best = EncodeJpeg(frame, MinJpegQuality);
+
+        if (best.Length > maxBytes)
+        {
+            return null;
+        }
+
+        int low = MinJpegQuality, high = MaxJpegQuality; // low always fits
+
+        while (low < high)
+        {
+            var quality = (low + high + 1) / 2;
+            var data = EncodeJpeg(frame, quality);
+
+            if (data.Length <= maxBytes)
+            {
+                low = quality;
+                best = data;
+            }
+            else
+            {
+                high = quality - 1;
+            }
+        }
+
+        return best;
+    }
+
+    private static byte[] EncodeJpeg(BitmapSource frame, int quality) =>
+        Encode(new JpegBitmapEncoder { QualityLevel = quality }, frame);
 
     /// <summary>
     /// EXIF orientation (1 = as stored; 2…8 = mirrored and/or rotated), 1 when there is no tag.
