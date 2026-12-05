@@ -137,7 +137,7 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
         return false;
     }
 
-    public void OnQuestionContent(IReadOnlyCollection<ContentItem> content, bool isLast, int contentIndex)
+    public void OnQuestionContent(IReadOnlyCollection<ContentItem> content, bool isLast)
     {
         var textToShow =
             GameViewModel.Settings.Model.FalseStart
@@ -441,7 +441,7 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
 
     public void OnQuestionSelected(int themeIndex, int questionIndex) => GameViewModel.OnQuestionSelected(themeIndex, questionIndex);
 
-    public void OnFinalThemes(IReadOnlyList<Theme> themes, bool willPlayAllThemes, bool isFirstPlay)
+    public void OnThemeList(IReadOnlyList<Theme> themes, bool willPlayAllThemes, bool isFirstPlay)
     {
         GameViewModel.OnFinalThemes(themes.Select(t => t.Name).ToList());
         GameViewModel.ClearThemesComments();
@@ -524,4 +524,6 @@ internal sealed class GameEngineController : IQuestionEnginePlayHandler, ISIEngi
     public bool OnPointAnswerType(double deviation) => false;
 
     public bool OnClientAnswerType() => false;
+
+    public void OnUnsupportedQuestion() { }
 }

@@ -2324,7 +2324,8 @@
                                 <TextBox
                                     Style="{StaticResource LightTextBox}"
                                     MinWidth="90"
-                                    Text="{Binding Model.ContactUri}" />
+                                    Text="{Binding Model.ContactUri}"
+                                    lb:Placeholder.Text="{x:Static lp:Resources.ContactUriHint}" />
                             </DockPanel>
                         </DataTemplate>
                     </Setter.Value>
@@ -2518,6 +2519,15 @@
                             Width="150"
                             Height="25"
                             Padding="0,2,0,0" />
+
+                        <Button
+                            DockPanel.Dock="Right"
+                            Margin="5,0,0,0"
+                            Padding="8,0"
+                            VerticalAlignment="Center"
+                            Content="{x:Static lp:Resources.Today}"
+                            ToolTip="{x:Static lp:Resources.TodayTip}"
+                            Command="{Binding SetDateToday}" />
 
                         <TextBox
                             siq:ActivateManager.IsWatching="True"
@@ -3133,6 +3143,8 @@
             </Style>
 
             <Style x:Key="ContentListStyle" TargetType="ListBox">
+                <!-- Frame around items joined to play together -->
+                <Setter Property="lb:JoinFrames.IsEnabled" Value="True" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="ItemContainerStyle" Value="{StaticResource ContentListItemStyle}" />

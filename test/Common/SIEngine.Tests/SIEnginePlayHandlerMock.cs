@@ -22,7 +22,7 @@ internal class SIEnginePlayHandlerMock : ISIEnginePlayHandler
         
     }
 
-    public void OnFinalThemes(IReadOnlyList<Theme> themes, bool willPlayAllThemes, bool isFirstPlay)
+    public void OnThemeList(IReadOnlyList<Theme> themes, bool willPlayAllThemes, bool isFirstPlay)
     {
         
     }
@@ -50,6 +50,10 @@ internal class SIEnginePlayHandlerMock : ISIEnginePlayHandler
     public void OnQuestionAborted()
     {
 
+    }
+
+    public void OnUnsupportedQuestion()
+    {
     }
 
     public bool OnQuestionEnd(string comments) => false;

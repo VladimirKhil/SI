@@ -45,8 +45,7 @@ public interface IQuestionEnginePlayHandler
     /// </summary>
     /// <param name="content">Question content to display.</param>
     /// <param name="isLast">Whether this is the last content part in this set.</param>
-    /// <param name="contentIndex">Index of the first content item of this part in the content set passed to <see cref="OnContentStart"/>.</param>
-    void OnQuestionContent(IReadOnlyCollection<ContentItem> content, bool isLast, int contentIndex);
+    void OnQuestionContent(IReadOnlyCollection<ContentItem> content, bool isLast);
 
     /// <summary>
     /// Asks for the answer.
@@ -54,6 +53,15 @@ public interface IQuestionEnginePlayHandler
     /// <param name="mode">Ask answer mode.</param>
     /// <param name="duration">Answering duration in seconds.</param>
     void OnAskAnswer(string mode, int duration);
+
+    /// <summary>
+    /// Asks for the answer.
+    /// </summary>
+    /// <param name="mode">Ask answer mode.</param>
+    /// <param name="duration">Answering duration in seconds.</param>
+    /// <param name="completionMode">Answering stage completion mode (null if not specified).</param>
+    /// <remarks>Handlers which do not support completion modes ask for the answer as usual.</remarks>
+    void OnAskAnswer(string mode, int duration, string? completionMode) => OnAskAnswer(mode, duration);
 
     /// <summary>
     /// Allows to press the button.

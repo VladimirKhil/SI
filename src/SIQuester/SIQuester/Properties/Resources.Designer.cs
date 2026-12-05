@@ -871,6 +871,15 @@ namespace SIQuester.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to author&apos;s website, e-mail or Telegram.
+        /// </summary>
+        public static string ContactUriHint {
+            get {
+                return ResourceManager.GetString("ContactUriHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to To ensure a positive and responsible experience, please follow these guidelines while working in the question editor:
         ///
         ///Responsible Use of Content:
@@ -3627,6 +3636,24 @@ namespace SIQuester.Properties {
         public static string To {
             get {
                 return ResourceManager.GetString("To", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Today.
+        /// </summary>
+        public static string Today {
+            get {
+                return ResourceManager.GetString("Today", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Set today&apos;s date.
+        /// </summary>
+        public static string TodayTip {
+            get {
+                return ResourceManager.GetString("TodayTip", resourceCulture);
             }
         }
         

@@ -1422,6 +1422,12 @@ When there are some questions in theme, they will be used as examples</value>
   <data name="AutoCompressMedia" xml:space="preserve">
     <value>Automatically compress pictures larger than the SIGame limit (1 MB) when adding them</value>
   </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="TodayTip" xml:space="preserve">
+    <value>Set today&apos;s date</value>
+  </data>
   <data name="ThemeFillQuestions" xml:space="preserve">
     <value>questions</value>
   </data>
@@ -1430,5 +1436,8 @@ When there are some questions in theme, they will be used as examples</value>
   </data>
   <data name="ThemeFillToolTip" xml:space="preserve">
     <value>Questions with text / questions with a right answer</value>
+  </data>
+  <data name="ContactUriHint" xml:space="preserve">
+    <value>author&apos;s website, e-mail or Telegram</value>
   </data>
 </root>
