@@ -962,12 +962,22 @@
                             Padding="0,2,0,0" />
 
                         <ComboBox
-                            Grid.Row="0"
-                            Grid.Column="3"
-                            IsEditable="True"
-                            ItemsSource="{Binding Source={StaticResource RTypes}, Path=Values, Mode=OneTime}"
-                            Text="{Binding Path=Model.Type, Converter={StaticResource RoundTypeConverter}}"
-                            VerticalAlignment="Center" />
+                            ToolTip="{x:Static lp:Resources.RoundTypeHint}"
+                            SelectedValuePath="Tag"
+                            SelectedValue="{Binding TypeChoice}"
+                            VerticalAlignment="Center">
+                            <ComboBoxItem Content="{x:Static lp:Resources.Table}" Tag="{x:Static pc:RoundTypes.Standart}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.ThemeList}" Tag="{x:Static pc:RoundTypes.Final}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.CustomRoundType}" Tag="{x:Static vm:RoundViewModel.SpecialTypeChoice}" />
+                        </ComboBox>
+
+                        <TextBox
+                            Margin="0,5,0,0"
+                            Padding="0,1"
+                            Text="{Binding SpecialTypeName}"
+                            ToolTip="{x:Static lp:Resources.CustomRoundTypeHint}"
+                            lb:Placeholder.Text="{x:Static lp:Resources.CustomRoundTypeName}"
+                            Visibility="{Binding IsSpecialType, Converter={StaticResource VisibilityConverter}}" />
 
                         <ContentControl Content="{Binding Info}" ContentTemplate="{StaticResource InfoTemplate}" />
                     </StackPanel>

@@ -1430,7 +1430,21 @@
   <data name="ThemeFillToolTip" xml:space="preserve">
     <value>Заполнено вопросов / вопросов с правильным ответом</value>
   </data>
+  <data name="RoundTypeHint" xml:space="preserve">
+    <value>Тип раунда — как он пройдёт в игре.
+Таблица: табло «темы × стоимости», игроки выбирают вопросы и жмут кнопку (обычно 5 вопросов в теме).
+Список тем: игроки по очереди убирают темы, по последней оставшейся все делают ставки и пишут ответ (1 вопрос в теме).</value>
+  </data>
   <data name="ContactUriHint" xml:space="preserve">
     <value>сайт, почта или Telegram автора</value>
+  </data>
+  <data name="CustomRoundType" xml:space="preserve">
+    <value>Особый…</value>
+  </data>
+  <data name="CustomRoundTypeHint" xml:space="preserve">
+    <value>Особый тип раунда: название записывается в пакет как есть. Для типов, которых SIGame пока не знает; сейчас такой раунд играется как таблица.</value>
+  </data>
+  <data name="CustomRoundTypeName" xml:space="preserve">
+    <value>название типа раунда</value>
   </data>
 </root>
