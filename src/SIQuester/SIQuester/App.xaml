@@ -2324,7 +2324,8 @@
                                 <TextBox
                                     Style="{StaticResource LightTextBox}"
                                     MinWidth="90"
-                                    Text="{Binding Model.ContactUri}" />
+                                    Text="{Binding Model.ContactUri}"
+                                    lb:Placeholder.Text="{x:Static lp:Resources.ContactUriHint}" />
                             </DockPanel>
                         </DataTemplate>
                     </Setter.Value>
@@ -2406,7 +2407,7 @@
                 <Setter Property="ContentTemplate">
                     <Setter.Value>
                         <DataTemplate>
-                            <Image Source="{Binding Logo.Uri, Converter={StaticResource ImageConverter}}" HorizontalAlignment="Center" />
+                            <Image lb:MediaExport.IsEnabled="True" Source="{Binding Logo.Uri, Converter={StaticResource ImageConverter}}" HorizontalAlignment="Center" />
                         </DataTemplate>
                     </Setter.Value>
                 </Setter>
@@ -2518,6 +2519,15 @@
                             Width="150"
                             Height="25"
                             Padding="0,2,0,0" />
+
+                        <Button
+                            DockPanel.Dock="Right"
+                            Margin="5,0,0,0"
+                            Padding="8,0"
+                            VerticalAlignment="Center"
+                            Content="{x:Static lp:Resources.Today}"
+                            ToolTip="{x:Static lp:Resources.TodayTip}"
+                            Command="{Binding SetDateToday}" />
 
                         <TextBox
                             siq:ActivateManager.IsWatching="True"
@@ -3079,21 +3089,21 @@
 
                 <siqcv:TemplateConverter.Templates>
                     <DataTemplate x:Key="{x:Static pc:ContentTypes.Image}">
-                        <DockPanel>
+                        <DockPanel Background="Transparent" lb:MediaExport.IsEnabled="True">
                             <ContentControl Style="{StaticResource ImageControlNewStyle}" />
                             <ContentControl Style="{StaticResource ContentWarningBox}" />
                         </DockPanel>
                     </DataTemplate>
 
                     <DataTemplate x:Key="{x:Static pc:ContentTypes.Audio}">
-                        <DockPanel>
+                        <DockPanel Background="Transparent" lb:MediaExport.IsEnabled="True">
                             <ContentControl Style="{StaticResource AudioControlNewStyle}" />
                             <ContentControl Style="{StaticResource ContentWarningBox}" />
                         </DockPanel>
                     </DataTemplate>
 
                     <DataTemplate x:Key="{x:Static pc:ContentTypes.Video}">
-                        <DockPanel>
+                        <DockPanel Background="Transparent" lb:MediaExport.IsEnabled="True">
                             <ContentControl Style="{StaticResource VideoControlNewStyle}" />
                             <ContentControl Style="{StaticResource ContentWarningBox}" />
                         </DockPanel>
@@ -3134,6 +3144,8 @@
             </Style>
 
             <Style x:Key="ContentListStyle" TargetType="ListBox">
+                <!-- Frame around items joined to play together -->
+                <Setter Property="lb:JoinFrames.IsEnabled" Value="True" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderThickness" Value="0" />
                 <Setter Property="ItemContainerStyle" Value="{StaticResource ContentListItemStyle}" />

@@ -1415,6 +1415,12 @@
   <data name="Format" xml:space="preserve">
     <value>Формат</value>
   </data>
+  <data name="Today" xml:space="preserve">
+    <value>Сегодня</value>
+  </data>
+  <data name="TodayTip" xml:space="preserve">
+    <value>Поставить сегодняшнюю дату</value>
+  </data>
   <data name="ThemeFillQuestions" xml:space="preserve">
     <value>вопросы</value>
   </data>
@@ -1428,5 +1434,8 @@
     <value>Тип раунда — как он пройдёт в игре.
 Таблица: табло «темы × стоимости», игроки выбирают вопросы и жмут кнопку (обычно 5 вопросов в теме).
 Список тем: игроки по очереди убирают темы, по последней оставшейся все делают ставки и пишут ответ (1 вопрос в теме).</value>
+  </data>
+  <data name="ContactUriHint" xml:space="preserve">
+    <value>сайт, почта или Telegram автора</value>
   </data>
 </root>

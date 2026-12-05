@@ -191,9 +191,16 @@ public sealed class GameActions
 
     public void ShowLeaderboard()
     {
+        var validPlayers = _state.Players.Where(player => player.IsConnected).ToList();
+
+        if (validPlayers.Count == 0)
+        {
+            return;
+        }
+
         var message = new MessageBuilder(Messages.Leaderboard);
 
-        foreach (var player in _state.Players.OrderByDescending(player => player.Sum).Take(10))
+        foreach (var player in validPlayers.OrderByDescending(player => player.Sum).Take(12))
         {
             message.Add(player.Name).Add(player.Sum);
         }
@@ -486,11 +493,20 @@ public sealed class GameActions
     internal void InformAnswerDeviation(double deviation, string person = NetworkConstants.Everybody) =>
         SendMessageToWithArgs(person, Messages.AnswerDeviation, deviation);
 
-    internal void AskAnswer(string person, AnswerType answerType) =>
-        SendMessageToWithArgs(
-            person,
-            Messages.Answer,
-            answerType.ToString().ToLowerInvariant());
+    internal void AskAnswer(string person, AnswerType answerType, bool canPass = false)
+    {
+        var answerTypeName = answerType.ToString().ToLowerInvariant();
+
+        if (canPass)
+        {
+            // The player can refuse to answer by sending the PASS message
+            SendMessageToWithArgs(person, Messages.Answer, answerTypeName, '+');
+        }
+        else
+        {
+            SendMessageToWithArgs(person, Messages.Answer, answerTypeName);
+        }
+    }
 
     internal void SendAppellationCancellationsToActivePlayers()
     {
@@ -499,7 +515,7 @@ public sealed class GameActions
             if (player.AppellationFlag)
             {
                 player.AppellationFlag = false;
-                SendMessage(Messages.Cancel, player.Name);
+                Cancel(player.Name);
             }
         }
     }
@@ -560,8 +576,6 @@ public sealed class GameActions
     /// <summary>
     /// Informs the showman about the index of the content unit that has just been sent.
     /// </summary>
-    internal void SendContentIndex(int contentIndex, string? person = null) =>
-        SendMessageToWithArgs(person ?? _state.ShowMan.Name, Messages.ContentIndex, contentIndex);
 
     internal void OnPlayerAnswer(int answererIndex, string answer)
     {

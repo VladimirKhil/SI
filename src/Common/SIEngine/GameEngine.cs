@@ -1,4 +1,4 @@
-﻿using SIEngine.Core;
+using SIEngine.Core;
 using SIEngine.Models;
 using SIEngine.QuestionSelectionStrategies;
 using SIEngine.Rules;
@@ -73,19 +73,32 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
         }
     }
 
-    public bool CanMoveBack
+    public bool CanMoveBack => _canMoveBack || CanMoveBackQuestion;
+
+    private bool CanMoveBackStage
     {
         get => _canMoveBack;
-        private set
+        set
         {
             if (_canMoveBack != value)
             {
+                var oldValue = CanMoveBack;
                 _canMoveBack = value;
-                OnPropertyChanged();
+
+                if (oldValue != CanMoveBack)
+                {
+                    OnPropertyChanged(nameof(CanMoveBack));
+                }
+
                 UpdateCanMoveBackRound();
             }
         }
     }
+
+    /// <summary>
+    /// Can the question be moved back.
+    /// </summary>
+    private bool CanMoveBackQuestion => _stage == GameStage.Question && (_questionEngine?.CanMoveBack ?? false);
 
     public bool CanMoveNextRound
     {
@@ -247,7 +260,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
 
     private void OnRound()
     {
-        CanMoveBack = false;
+        CanMoveBackStage = false;
 
         var strategyType = _gameRules.GetRulesForRoundType(ActiveRound.Type).QuestionSelectionStrategyType;
 
@@ -279,6 +292,12 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
 
     private void OnQuestionType()
     {
+        if (QuestionEngine.UnsupportedQuestion)
+        {
+            _playHandler.OnUnsupportedQuestion();
+            return;
+        }
+
         var questionTypeName = QuestionEngine.QuestionTypeName;
         var isDefault = questionTypeName == _gameRules.GetRulesForRoundType(ActiveRound.Type).DefaultQuestionType;
         _playHandler.OnQuestionType(questionTypeName, isDefault);
@@ -321,28 +340,44 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
 
     private void UpdateCanMoveNextRound() => CanMoveNextRound = _roundIndex < _document.Package.Rounds.Count;
 
-    private void UpdateCanMoveBackRound() => CanMoveBackRound = _roundIndex > 0 || CanMoveBack;
+    private void UpdateCanMoveBackRound() => CanMoveBackRound = _roundIndex > 0 || CanMoveBackStage;
 
     /// <summary>
     /// Moves engine to the previous game state.
     /// </summary>
-    public void MoveBack()
+    public bool MoveBack()
     {
-        if (!CanMoveBack)
+        if (CanMoveBackQuestion)
         {
-            return;
+            return QuestionEngine.MoveBack();
         }
+
+        if (!CanMoveBackStage)
+        {
+            return false;
+        }
+
+        var stopped = false;
 
         if (Stage == GameStage.Question)
         {
             _playHandler.OnQuestionAborted();
+            stopped = true;
         }
 
-        SelectionStrategy.MoveBack();
+        var movedBack = SelectionStrategy.MoveBack();
+
+        if (movedBack && !stopped)
+        {
+            SelectionStrategy.MoveNext();
+            stopped = true;
+        }
+
         Stage = GameStage.SelectingQuestion;
 
         UpdateCanNext();
-        CanMoveBack = SelectionStrategy.CanMoveBack();
+        CanMoveBackStage = SelectionStrategy.CanMoveBack();
+        return stopped;
     }
 
     private void SetActiveThemeQuestion()
@@ -359,7 +394,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
         SetActiveThemeQuestion();
         OnMoveToQuestion();
         UpdateCanNext();
-        CanMoveBack = SelectionStrategy.CanMoveBack();
+        CanMoveBackStage = SelectionStrategy.CanMoveBack();
     }
 
     public bool CanNext() => _stage != GameStage.None && (_stage != GameStage.SelectingQuestion || SelectionStrategy.CanMoveNext());
@@ -396,7 +431,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
         _roundIndex++;
         SetActiveRound();
 
-        CanMoveBack = false;
+        CanMoveBackStage = false;
         UpdateCanMoveNextRound();
         UpdateCanMoveBackRound();
 
@@ -416,7 +451,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
     {
         if (_roundIndex == roundIndex)
         {
-            if (CanMoveBack)
+            if (CanMoveBackStage)
             {
                 return MoveBackRound();
             }
@@ -435,7 +470,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
         SetActiveRound();
         Stage = GameStage.Round;
 
-        CanMoveBack = false;
+        CanMoveBackStage = false;
         UpdateCanMoveNextRound();
         UpdateCanMoveBackRound();
         UpdateCanNext();
@@ -449,7 +484,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
             return false;
         }
 
-        if (CanMoveBack)
+        if (CanMoveBackStage)
         {
             Stage = GameStage.Round;
         }
@@ -466,7 +501,7 @@ public sealed class GameEngine : EngineBase, INotifyPropertyChanged
 
         _playHandler.OnRoundEnd(RoundEndReason.Manual);
 
-        CanMoveBack = false;
+        CanMoveBackStage = false;
         UpdateCanNext();
         UpdateCanMoveNextRound();
         UpdateCanMoveBackRound();

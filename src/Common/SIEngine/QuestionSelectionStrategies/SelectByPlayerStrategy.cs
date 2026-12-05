@@ -71,7 +71,7 @@ internal sealed class SelectByPlayerStrategy : ISelectionStrategy, IRoundTableCo
 
     public bool CanMoveBack() => _history.Any();
 
-    public void MoveBack()
+    public bool MoveBack()
     {
         var (themeIndex, questionIndex) = _history.Pop();
 
@@ -79,7 +79,10 @@ internal sealed class SelectByPlayerStrategy : ISelectionStrategy, IRoundTableCo
         {
             _forward.Push((themeIndex, questionIndex));
             _stage = Stage.RoundTable;
+            return true;
         }
+
+        return false;
     }
 
     public bool RemoveQuestion(int themeIndex, int questionIndex)

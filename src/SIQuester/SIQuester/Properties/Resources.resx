@@ -1419,6 +1419,12 @@ When there are some questions in theme, they will be used as examples</value>
   <data name="Format" xml:space="preserve">
     <value>Format</value>
   </data>
+  <data name="Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="TodayTip" xml:space="preserve">
+    <value>Set today&apos;s date</value>
+  </data>
   <data name="ThemeFillQuestions" xml:space="preserve">
     <value>questions</value>
   </data>
@@ -1432,5 +1438,8 @@ When there are some questions in theme, they will be used as examples</value>
     <value>Round type: how the round is played.
 Table: a board of themes and prices; players pick questions and press the button (usually 5 questions per theme).
 Theme list: players remove themes in turn; on the last one everyone bets and writes an answer (1 question per theme).</value>
+  </data>
+  <data name="ContactUriHint" xml:space="preserve">
+    <value>author&apos;s website, e-mail or Telegram</value>
   </data>
 </root>

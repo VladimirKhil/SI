@@ -14,6 +14,8 @@ public sealed class QuestionEngine : IQuestionEngine
     private readonly IQuestionEnginePlayHandler _playHandler;
     private int _stepIndex = 0;
     private int _contentIndex = 0;
+    private int _lastContentStepIndex = -1;
+    private int _lastContentStartIndex = 0;
 
     private bool _started = false;
 
@@ -35,7 +37,12 @@ public sealed class QuestionEngine : IQuestionEngine
 
     public bool CanNext => _script != null && _stepIndex < _script.Steps.Count;
 
+    public bool CanMoveBack => _lastContentStepIndex > -1 && (_lastContentStartIndex > 0 || _answerPhase == AnswerPhase.Asking);
+
     public string QuestionTypeName { get; } = "";
+
+    /// <inheritdoc />
+    public bool UnsupportedQuestion => _script == null;
 
     /// <summary>
     /// Initializes a new instance of <see cref="QuestionEngine" /> class.
@@ -80,6 +87,11 @@ public sealed class QuestionEngine : IQuestionEngine
         while (CanNext)
         {
             var step = _script.Steps[_stepIndex];
+
+            if (step.Type != StepTypes.ShowContent && step.Type != StepTypes.AskAnswer)
+            {
+                _lastContentStepIndex = -1;
+            }
 
             switch (step.Type)
             {
@@ -468,7 +480,9 @@ public sealed class QuestionEngine : IQuestionEngine
                         {
                             if (contentItems.Any())
                             {
-                                _playHandler.OnQuestionContent(contentItems, _contentIndex == content.ContentValue.Count, contentStartIndex);
+                                _lastContentStepIndex = _stepIndex;
+                                _lastContentStartIndex = contentStartIndex;
+                                _playHandler.OnQuestionContent(contentItems, _contentIndex == content.ContentValue.Count);
                             }
 
                             if (_contentIndex == content.ContentValue.Count)
@@ -483,7 +497,9 @@ public sealed class QuestionEngine : IQuestionEngine
 
                     if (contentItems.Any())
                     {
-                        _playHandler.OnQuestionContent(contentItems, true, contentStartIndex);
+                        _lastContentStepIndex = _stepIndex;
+                        _lastContentStartIndex = contentStartIndex;
+                        _playHandler.OnQuestionContent(contentItems, true);
                     }
 
                     _stepIndex++;
@@ -507,7 +523,9 @@ public sealed class QuestionEngine : IQuestionEngine
                             duration = 0;
                         }
 
-                        _playHandler.OnAskAnswer(mode, duration);
+                        var completionMode = TryGetParameter(step, StepParameterNames.CompletionMode)?.SimpleValue;
+
+                        _playHandler.OnAskAnswer(mode, duration, completionMode);
                         _answerPhase = AnswerPhase.Asking;
                         _stepIndex++;
                     }
@@ -549,6 +567,25 @@ public sealed class QuestionEngine : IQuestionEngine
     }
 
     private void SkipQuestion() => _stepIndex = _script?.Steps.Count ?? 0;
+
+    public bool MoveBack()
+    {
+        if (!CanMoveBack)
+        {
+            return false;
+        }
+
+        _stepIndex = _lastContentStepIndex;
+        _contentIndex = Math.Max(_lastContentStartIndex - 1, 0);
+
+        if (_answerPhase == AnswerPhase.Asking)
+        {
+            _answerPhase = AnswerPhase.None;
+        }
+
+        PlayNext();
+        return true;
+    }
 
     private void MoveToContent(int stepIndex, int maxContentIndex, int contentIndex)
     {
