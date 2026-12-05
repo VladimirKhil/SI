@@ -490,13 +490,6 @@
                 <Image Source="{Binding}" Width="20" Height="20" />
             </DataTemplate>
 
-            <siqcv:StringDictionary x:Key="RTypes">
-                <x:Static x:Key="{x:Static pc:RoundTypes.Standart}" Member="lp:Resources.Table" />
-                <x:Static x:Key="{x:Static pc:RoundTypes.Final}" Member="lp:Resources.ThemeList" />
-            </siqcv:StringDictionary>
-
-            <siqcv:MappedConverter x:Key="RoundTypeConverter" Map="{StaticResource RTypes}" />
-
             <util:QuestionTypeFilter x:Key="QTFilter" />
             <util:QuestionTypeNameFilter x:Key="QTNameFilter" />
 
@@ -2593,15 +2586,30 @@
                         Text="{Binding Model.Name}"
                         Padding="0,2" />
 
-                    <!-- Only the known round types can be chosen: typed text would be written to the package as the round type -->
-                    <ComboBox
-                        Grid.Row="0"
-                        Grid.Column="3"
-                        Margin="5,0,0,0"
-                        ToolTip="{x:Static lp:Resources.RoundTypeHint}"
-                        ItemsSource="{Binding Source={StaticResource RTypes}, Path=Values, Mode=OneTime}"
-                        SelectedItem="{Binding Path=Model.Type, Converter={StaticResource RoundTypeConverter}}"
-                        VerticalAlignment="Center" />
+                    <!-- Known round types are chosen from the list; any other type is entered explicitly as a special one,
+                         so a typo can no longer silently become a new round type -->
+                    <StackPanel Grid.Row="0" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ComboBox
+                            Margin="5,0,0,0"
+                            ToolTip="{x:Static lp:Resources.RoundTypeHint}"
+                            SelectedValuePath="Tag"
+                            SelectedValue="{Binding TypeChoice}"
+                            VerticalAlignment="Center">
+                            <ComboBoxItem Content="{x:Static lp:Resources.Table}" Tag="{x:Static pc:RoundTypes.Standart}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.ThemeList}" Tag="{x:Static pc:RoundTypes.Final}" />
+                            <ComboBoxItem Content="{x:Static lp:Resources.CustomRoundType}" Tag="{x:Static vm:RoundViewModel.SpecialTypeChoice}" />
+                        </ComboBox>
+
+                        <TextBox
+                            Style="{StaticResource LightTextBox}"
+                            Margin="5,0,0,0"
+                            MinWidth="100"
+                            VerticalAlignment="Center"
+                            Text="{Binding SpecialTypeName}"
+                            ToolTip="{x:Static lp:Resources.CustomRoundTypeHint}"
+                            lb:Placeholder.Text="{x:Static lp:Resources.CustomRoundTypeName}"
+                            Visibility="{Binding IsSpecialType, Converter={StaticResource VisibilityConverter}}" />
+                    </StackPanel>
 
                     <ContentControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Content="{Binding Info}" KeyboardNavigation.IsTabStop="False" />
                 </Grid>

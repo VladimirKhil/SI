@@ -1438,4 +1438,13 @@
   <data name="ContactUriHint" xml:space="preserve">
     <value>сайт, почта или Telegram автора</value>
   </data>
+  <data name="CustomRoundType" xml:space="preserve">
+    <value>Особый…</value>
+  </data>
+  <data name="CustomRoundTypeHint" xml:space="preserve">
+    <value>Особый тип раунда: название записывается в пакет как есть. Для типов, которых SIGame пока не знает; сейчас такой раунд играется как таблица.</value>
+  </data>
+  <data name="CustomRoundTypeName" xml:space="preserve">
+    <value>название типа раунда</value>
+  </data>
 </root>

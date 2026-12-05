@@ -1034,6 +1034,33 @@ namespace SIQuester.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Special….
+        /// </summary>
+        public static string CustomRoundType {
+            get {
+                return ResourceManager.GetString("CustomRoundType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Special round type: the name is written to the package as is. Use it for round types that SIGame does not know yet; today such a round is played like a table..
+        /// </summary>
+        public static string CustomRoundTypeHint {
+            get {
+                return ResourceManager.GetString("CustomRoundTypeHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to round type name.
+        /// </summary>
+        public static string CustomRoundTypeName {
+            get {
+                return ResourceManager.GetString("CustomRoundTypeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to You can add you own tags later in editor window.
         /// </summary>
         public static string CustomTagsHint {
