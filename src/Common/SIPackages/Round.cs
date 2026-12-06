@@ -45,6 +45,8 @@ public sealed class Round : InfoOwner, IEquatable<Round>
             Type = reader.Value.LimitLengthBy(limits?.TextLength);
         }
 
+        Type = ConvertType(Type);
+
         if (reader.IsEmptyElement)
         {
             reader.Read();
@@ -95,6 +97,14 @@ public sealed class Round : InfoOwner, IEquatable<Round>
             }
         }
     }
+
+    // To handle new types; will be removed in the future
+    private static string ConvertType(string type) => type switch
+    {
+        RoundTypes.Table => RoundTypes.Standart,
+        RoundTypes.ThemeList => RoundTypes.Final,
+        _ => type,
+    };
 
     /// <inheritdoc/>
     public override void WriteXml(XmlWriter writer)

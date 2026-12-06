@@ -6,7 +6,7 @@ internal sealed class SimplePropertyValueChange : IChange
 
     public string PropertyName { get; set; }
 
-    public object Value { get; set; }
+    public object? Value { get; set; }
 
     public void Undo()
     {

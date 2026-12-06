@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Windows.Input;
 using Utils.Commands;
 
@@ -70,6 +71,7 @@ public abstract class ItemsViewModel<T> : ObservableCollection<T>, IItemsViewMod
 
     protected ItemsViewModel(IEnumerable<T> collection) : base(collection) => Init();
 
+    [MemberNotNull(nameof(AddItem), nameof(RemoveItem), nameof(MoveLeft), nameof(MoveRight))]
     private void Init()
     {
         AddItem = new SimpleCommand(AddItem_Executed);

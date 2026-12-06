@@ -343,6 +343,11 @@ public sealed class ContentItemsViewModel : ItemsViewModel<ContentItemViewModel>
 
     private void NavigateToFile_Executed(object? arg)
     {
+        if (CurrentItem == null)
+        {
+            return;
+        }
+
         try
         {
             var document = OwnerDocument ?? throw new InvalidOperationException("document is undefined");

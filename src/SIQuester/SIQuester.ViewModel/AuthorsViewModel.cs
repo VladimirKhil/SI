@@ -2,18 +2,15 @@
 
 namespace SIQuester.ViewModel;
 
-public sealed class AuthorsViewModel : LinksViewModel
+public sealed class AuthorsViewModel(Authors model, InfoViewModel owner) : LinksViewModel(model, owner)
 {
-    public Authors Model { get; private set; }
+    public Authors Model { get; private set; } = model;
 
-    public AuthorsViewModel(Authors model, InfoViewModel owner)
-        : base (model, owner)
+    protected override void LinkTo(int index, object arg)
     {
-        Model = model;
+        var document = OwnerDocument ?? throw new InvalidOperationException("Document is undefined");
+        document.Document.SetAuthorLink(this, index, document.Document.Authors.IndexOf((AuthorInfo)arg));
     }
-
-    protected override void LinkTo(int index, object arg) =>
-        OwnerDocument.Document.SetAuthorLink(this, index, OwnerDocument.Document.Authors.IndexOf((AuthorInfo)arg));
 
     protected override bool CanRemove() => !(this == OwnerDocument?.Package?.Info?.Authors && Count == 1);
 }
