@@ -1034,6 +1034,33 @@ namespace SIQuester.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Special….
+        /// </summary>
+        public static string CustomRoundType {
+            get {
+                return ResourceManager.GetString("CustomRoundType", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Special round type: the name is written to the package as is. Use it for round types that SIGame does not know yet; today such a round is played like a table..
+        /// </summary>
+        public static string CustomRoundTypeHint {
+            get {
+                return ResourceManager.GetString("CustomRoundTypeHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to round type name.
+        /// </summary>
+        public static string CustomRoundTypeName {
+            get {
+                return ResourceManager.GetString("CustomRoundTypeName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to You can add you own tags later in editor window.
         /// </summary>
         public static string CustomTagsHint {
@@ -2790,6 +2817,17 @@ namespace SIQuester.Properties {
         public static string RoundTypeFinalHint {
             get {
                 return ResourceManager.GetString("RoundTypeFinalHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Round type: how the round is played.
+        ///Table: a board of themes and prices; players pick questions and press the button (usually 5 questions per theme).
+        ///Theme list: players remove themes in turn; on the last one everyone bets and writes an answer (1 question per theme)..
+        /// </summary>
+        public static string RoundTypeHint {
+            get {
+                return ResourceManager.GetString("RoundTypeHint", resourceCulture);
             }
         }
         

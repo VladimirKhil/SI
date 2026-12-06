@@ -1,9 +1,11 @@
 ﻿using SIPackages;
+using SIPackages.Core;
 using SIQuester.Model;
 using SIQuester.ViewModel.Helpers;
 using SIQuester.ViewModel.Properties;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows.Input;
 using Utils.Commands;
 
@@ -30,6 +32,106 @@ public sealed class RoundViewModel : ItemViewModel<Round>
 
     public ICommand AddTheme { get; private set; }
 
+    /// <summary>
+    /// Round type choice key meaning "special round type with a custom name".
+    /// </summary>
+    /// <remarks>Not a valid round type name, so it never collides with a real one.</remarks>
+    public const string SpecialTypeChoice = "*";
+
+    private bool _isSpecialTypeChosen;
+
+    /// <summary>
+    /// Round type selected in the editor: <see cref="RoundTypes.Standart" />, <see cref="RoundTypes.Final" />
+    /// or <see cref="SpecialTypeChoice" /> for any other (custom) round type.
+    /// </summary>
+    public string TypeChoice
+    {
+        get => IsSpecialType ? SpecialTypeChoice : NormalizeKnownType(Model.Type)!;
+        set
+        {
+            if (value == SpecialTypeChoice)
+            {
+                // The package type stays unchanged until a name for the special type is entered
+                if (!_isSpecialTypeChosen)
+                {
+                    _isSpecialTypeChosen = true;
+                    OnTypeChanged();
+                }
+
+                return;
+            }
+
+            _isSpecialTypeChosen = false;
+
+            if (NormalizeKnownType(Model.Type) != value)
+            {
+                Model.Type = value; // Model change notification calls OnTypeChanged()
+            }
+            else
+            {
+                OnTypeChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Is the round type a special (custom) one.
+    /// </summary>
+    public bool IsSpecialType => _isSpecialTypeChosen || NormalizeKnownType(Model.Type) == null;
+
+    /// <summary>
+    /// Name of the special round type that is written to the package.
+    /// </summary>
+    public string SpecialTypeName
+    {
+        get => NormalizeKnownType(Model.Type) == null ? Model.Type : "";
+        set
+        {
+            var name = (value ?? "").Trim();
+
+            if (name.Length == 0)
+            {
+                // Empty round type is not allowed; keep the previous one
+                OnPropertyChanged();
+                return;
+            }
+
+            Model.Type = name;
+        }
+    }
+
+    /// <summary>
+    /// Maps a well-known round type to its editor choice key.
+    /// </summary>
+    /// <returns>Choice key or null for a custom round type.</returns>
+    private static string? NormalizeKnownType(string type) => type switch
+    {
+        RoundTypes.Standart or RoundTypes.Table => RoundTypes.Standart,
+        RoundTypes.Final or RoundTypes.ThemeList => RoundTypes.Final,
+        _ => null
+    };
+
+    private void Model_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Round.Type))
+        {
+            if (NormalizeKnownType(Model.Type) != null)
+            {
+                // Typing a well-known type name (or undoing to it) switches the choice back
+                _isSpecialTypeChosen = false;
+            }
+
+            OnTypeChanged();
+        }
+    }
+
+    private void OnTypeChanged()
+    {
+        OnPropertyChanged(nameof(TypeChoice));
+        OnPropertyChanged(nameof(IsSpecialType));
+        OnPropertyChanged(nameof(SpecialTypeName));
+    }
+
     public RoundViewModel(Round round)
         : base(round)
     {
@@ -39,6 +141,7 @@ public sealed class RoundViewModel : ItemViewModel<Round>
         }
 
         Themes.CollectionChanged += Themes_CollectionChanged;
+        Model.PropertyChanged += Model_PropertyChanged;
 
         Clone = new SimpleCommand(CloneRound_Executed);
         Remove = new SimpleCommand(RemoveRound_Executed);

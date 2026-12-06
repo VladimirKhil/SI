@@ -1434,7 +1434,21 @@ When there are some questions in theme, they will be used as examples</value>
   <data name="ThemeFillToolTip" xml:space="preserve">
     <value>Questions with text / questions with a right answer</value>
   </data>
+  <data name="RoundTypeHint" xml:space="preserve">
+    <value>Round type: how the round is played.
+Table: a board of themes and prices; players pick questions and press the button (usually 5 questions per theme).
+Theme list: players remove themes in turn; on the last one everyone bets and writes an answer (1 question per theme).</value>
+  </data>
   <data name="ContactUriHint" xml:space="preserve">
     <value>author&apos;s website, e-mail or Telegram</value>
+  </data>
+  <data name="CustomRoundType" xml:space="preserve">
+    <value>Special…</value>
+  </data>
+  <data name="CustomRoundTypeHint" xml:space="preserve">
+    <value>Special round type: the name is written to the package as is. Use it for round types that SIGame does not know yet; today such a round is played like a table.</value>
+  </data>
+  <data name="CustomRoundTypeName" xml:space="preserve">
+    <value>round type name</value>
   </data>
 </root>
