@@ -2,6 +2,7 @@
 using SIPackages;
 using SIPackages.Core;
 using SIPackages.Models;
+using SIQuester.Model;
 using SIQuester.ViewModel.Contracts;
 using SIQuester.ViewModel.Helpers;
 using SIQuester.ViewModel.Model;
@@ -657,16 +658,73 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
         }
     }
 
-    private void AddItem_Executed(object? arg)
+    private async void AddItem_Executed(object? arg)
     {
         var multiselect = arg is not bool b || b;
-        var files = PlatformManager.Instance.ShowMediaOpenUI(_name, !_document.Package.HasQualityControl, multiselect);
+        var files = PickFiles(multiselect);
 
         if (files == null)
         {
             return;
         }
 
+        AddFiles(await PrepareFilesAsync(files));
+    }
+
+    /// <summary>
+    /// Asks the user to pick media files of this collection.
+    /// </summary>
+    /// <returns>Picked files or null when cancelled.</returns>
+    public string[]? PickFiles(bool multiselect = true) =>
+        PlatformManager.Instance.ShowMediaOpenUI(_name, !_document.Package.HasQualityControl, multiselect);
+
+    /// <summary>
+    /// Prepares files for adding (compresses those larger than the SIGame limit) in a background thread,
+    /// so the editor stays responsive. Files that need nothing are returned at once.
+    /// </summary>
+    public async Task<IReadOnlyList<PreparedMediaFile>> PrepareFilesAsync(IEnumerable<string> files)
+    {
+        var result = new List<PreparedMediaFile>();
+
+        foreach (var file in files)
+        {
+            result.Add(await PrepareFileAsync(file));
+        }
+
+        return result;
+    }
+
+    /// <inheritdoc cref="PrepareFilesAsync" />
+    public async Task<PreparedMediaFile> PrepareFileAsync(string file, string? name = null)
+    {
+        if (!NeedsShrinking(file, out var maxBytes))
+        {
+            return new PreparedMediaFile(file, name);
+        }
+
+        _document.IsProgress = true;
+
+        try
+        {
+            var shrunk = await Task.Run(() => PlatformManager.Instance.ShrinkMediaIfNeeded(file, _name, maxBytes));
+            return CreatePreparedFile(file, name, shrunk);
+        }
+        catch (Exception exc)
+        {
+            _logger.LogWarning(exc, "Media compression error: {error}", exc.Message);
+            return new PreparedMediaFile(file, name); // the original file is added (and checked) as is
+        }
+        finally
+        {
+            _document.IsProgress = false;
+        }
+    }
+
+    /// <summary>
+    /// Adds prepared files; an error with one file does not stop the others.
+    /// </summary>
+    public void AddFiles(IEnumerable<PreparedMediaFile> files)
+    {
         foreach (var file in files)
         {
             try
@@ -682,8 +740,61 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
         HasPendingChanges = IsChanged();
     }
 
-    public MediaItemViewModel AddFile(string file, string? name = null)
+    /// <summary>
+    /// Is the file larger than the SIGame limit and should be compressed before adding.
+    /// </summary>
+    private bool NeedsShrinking(string file, out long maxBytes)
     {
+        maxBytes = 0;
+
+        if (!AppSettings.Default.AutoCompressMedia || !Quality.FileSizeMb.TryGetValue(_name, out var limitMb) || !File.Exists(file))
+        {
+            return false;
+        }
+
+        maxBytes = limitMb * 1024L * 1024L;
+        return new FileInfo(file).Length > maxBytes;
+    }
+
+    private static PreparedMediaFile CreatePreparedFile(string file, string? name, string shrunk)
+    {
+        if (shrunk == file)
+        {
+            return new PreparedMediaFile(file, name);
+        }
+
+        // The format may change (e.g. PNG → JPEG): keep the given name but with the new extension
+        if (name != null && !string.Equals(Path.GetExtension(name), Path.GetExtension(shrunk), StringComparison.OrdinalIgnoreCase))
+        {
+            name = Path.ChangeExtension(name, Path.GetExtension(shrunk));
+        }
+
+        name ??= Path.ChangeExtension(Path.GetFileName(file), Path.GetExtension(shrunk));
+        return new PreparedMediaFile(shrunk, name);
+    }
+
+    /// <summary>
+    /// Prepares a file for adding in this thread (compresses it if it is larger than the SIGame limit).
+    /// Use <see cref="PrepareFileAsync" /> where the editor must stay responsive.
+    /// </summary>
+    public PreparedMediaFile PrepareFile(string file, string? name = null) =>
+        NeedsShrinking(file, out var maxBytes)
+            ? CreatePreparedFile(file, name, PlatformManager.Instance.ShrinkMediaIfNeeded(file, _name, maxBytes))
+            : new PreparedMediaFile(file, name);
+
+    /// <summary>
+    /// Adds a file; a file larger than the SIGame limit is compressed first (in this thread).
+    /// </summary>
+    public MediaItemViewModel AddFile(string file, string? name = null) => AddFile(PrepareFile(file, name));
+
+    /// <summary>
+    /// Adds a prepared file.
+    /// </summary>
+    public MediaItemViewModel AddFile(PreparedMediaFile prepared)
+    {
+        var file = prepared.Path;
+        var name = prepared.Name;
+
         if (_document.Package.HasQualityControl)
         {
             ValidateFileExtensionAndSize(file);

@@ -44,14 +44,14 @@ internal sealed class AnswerMediaPasteTests
     }
 
     [Test]
-    public void TryPasteMedia_RightAnswer_ShouldCreateMediaAnswer()
+    public async Task TryPasteMedia_RightAnswer_ShouldCreateMediaAnswer()
     {
         // Arrange
         var question = CreateQuestion();
         var imagePath = CreateFile("pasted.png", new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
 
         // Act
-        var result = question.Right.TryPasteMedia(new[] { imagePath });
+        var result = await question.Right.TryPasteMediaAsync(new[] { imagePath });
 
         // Assert
         Assert.That(result, Is.True);
@@ -60,14 +60,14 @@ internal sealed class AnswerMediaPasteTests
     }
 
     [Test]
-    public void TryPasteMedia_WrongAnswer_ShouldDoNothing()
+    public async Task TryPasteMedia_WrongAnswer_ShouldDoNothing()
     {
         // Arrange
         var question = CreateQuestion();
         var imagePath = CreateFile("pasted.png", new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A });
 
         // Act
-        var result = question.Wrong.TryPasteMedia(new[] { imagePath });
+        var result = await question.Wrong.TryPasteMediaAsync(new[] { imagePath });
 
         // Assert - wrong answers are text only
         Assert.That(result, Is.False);
@@ -75,14 +75,14 @@ internal sealed class AnswerMediaPasteTests
     }
 
     [Test]
-    public void TryPasteMedia_UnsupportedFile_ShouldNotLeaveEmptyAnswer()
+    public async Task TryPasteMedia_UnsupportedFile_ShouldNotLeaveEmptyAnswer()
     {
         // Arrange
         var question = CreateQuestion();
         var textPath = CreateFile("notes.txt", new byte[] { 0x41, 0x42 });
 
         // Act
-        question.Right.TryPasteMedia(new[] { textPath });
+        await question.Right.TryPasteMediaAsync(new[] { textPath });
 
         // Assert
         Assert.That(question.Model.Parameters.TryGetValue(QuestionParameterNames.Answer, out _), Is.False);

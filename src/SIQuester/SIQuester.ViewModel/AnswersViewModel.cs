@@ -258,7 +258,8 @@ public sealed class AnswersViewModel : ItemsViewModel<string>, IContentCollectio
     /// </summary>
     /// <param name="files">Media files to paste.</param>
     /// <returns>false when media cannot go here (wrong answers).</returns>
-    public bool TryPasteMedia(IEnumerable<string> files)
+    /// <remarks>Large pictures are compressed in the background first, so the editor stays responsive.</remarks>
+    public async Task<bool> TryPasteMediaAsync(IEnumerable<string> files)
     {
         if (!IsRight || Owner.Parameters == null)
         {
@@ -266,6 +267,25 @@ public sealed class AnswersViewModel : ItemsViewModel<string>, IContentCollectio
         }
 
         var document = OwnerDocument;
+
+        // Large pictures are compressed in the background before anything changes in the document
+        var preparedFiles = new List<(PreparedMediaFile File, string MediaType)>();
+
+        foreach (var file in files)
+        {
+            var prepared = await ContentItemsViewModel.PrepareMediaAsync(document, file);
+
+            if (prepared != null)
+            {
+                preparedFiles.Add(prepared.Value);
+            }
+        }
+
+        if (!IsRight || Owner.Parameters == null)
+        {
+            return false; // changed while the files were prepared
+        }
+
         using var change = document?.OperationsManager.BeginComplexChange();
 
         var created = false;
@@ -289,9 +309,9 @@ public sealed class AnswersViewModel : ItemsViewModel<string>, IContentCollectio
             return true;
         }
 
-        foreach (var file in files)
+        foreach (var (file, mediaType) in preparedFiles)
         {
-            content.TryImportMedia(file);
+            content.TryImportMedia(file, mediaType);
         }
 
         // Nothing usable was pasted (unsupported files): don't leave an empty media answer behind

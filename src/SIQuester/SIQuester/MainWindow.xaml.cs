@@ -280,7 +280,7 @@ public partial class MainWindow : MetroWindow
 
     private void Copy_Executed(object sender, ExecutedRoutedEventArgs e) => ((MainViewModel)DataContext).ActiveDocument?.Copy.Execute(null);
 
-    private void Paste_Executed(object sender, ExecutedRoutedEventArgs e)
+    private async void Paste_Executed(object sender, ExecutedRoutedEventArgs e)
     {
         var doc = ((MainViewModel)DataContext).ActiveDocument;
 
@@ -297,7 +297,7 @@ public partial class MainWindow : MetroWindow
         {
             try
             {
-                answers.TryPasteMedia(GetClipboardMediaFiles());
+                await answers.TryPasteMediaAsync(GetClipboardMediaFiles());
             }
             catch (Exception ex)
             {
@@ -333,9 +333,10 @@ public partial class MainWindow : MetroWindow
 
             if (mediaFiles.Count > 0)
             {
+                // Large pictures are compressed in the background: the editor stays responsive
                 foreach (var file in mediaFiles)
                 {
-                    contentItemViewModel.TryImportMedia(file);
+                    await contentItemViewModel.TryImportMediaAsync(file);
                 }
 
                 return;

@@ -82,6 +82,23 @@ internal sealed class PlatformManagerMock : PlatformManager
 
     public override string CompressImage(string imageUri) => imageUri;
 
+    /// <summary>
+    /// Thread of the last <see cref="ShrinkMediaIfNeeded" /> call.
+    /// </summary>
+    public static int? LastShrinkThreadId { get; private set; }
+
+    /// <summary>
+    /// Pretends to compress: writes a small .jpg copy next to the file.
+    /// </summary>
+    public override string ShrinkMediaIfNeeded(string filePath, string collectionName, long maxBytes)
+    {
+        LastShrinkThreadId = Environment.CurrentManagedThreadId;
+
+        var output = Path.Combine(Path.GetDirectoryName(filePath)!, Guid.NewGuid().ToString("N") + ".jpg");
+        File.WriteAllBytes(output, [0xFF, 0xD8, 0xFF, 0xD9]);
+        return output;
+    }
+
     public override void CopyInfo(object info) { }
 
     public override Dictionary<string, JsonElement>? PasteInfo() => null;

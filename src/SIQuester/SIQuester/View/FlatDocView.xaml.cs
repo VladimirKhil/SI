@@ -636,9 +636,42 @@ public partial class FlatDocView : UserControl
 
         var document = (QDocument)DataContext;
 
-        var collection = document.GetCollection(mediaType);
-        var item = collection.AddFile(filePath);
+        // Files are added in the drop order; large pictures are compressed in the background,
+        // so the drop finishes at once and the editor stays responsive
+        _mediaImport = ImportMediaAfterAsync(_mediaImport, document, contentItemsViewModel, filePath, mediaType, contentType);
+    }
 
+    /// <summary>
+    /// Media import started by the latest drop.
+    /// </summary>
+    private Task _mediaImport = Task.CompletedTask;
+
+    private static async Task ImportMediaAfterAsync(
+        Task previous,
+        QDocument document,
+        ContentItemsViewModel contentItemsViewModel,
+        string filePath,
+        string mediaType,
+        string contentType)
+    {
+        await previous;
+
+        try
+        {
+            var collection = document.GetCollection(mediaType);
+            var prepared = await collection.PrepareFileAsync(filePath);
+            var item = collection.AddFile(prepared);
+
+            AddMediaContent(contentItemsViewModel, item, contentType);
+        }
+        catch (Exception exc)
+        {
+            MainViewModel.ShowError(exc);
+        }
+    }
+
+    private static void AddMediaContent(ContentItemsViewModel contentItemsViewModel, MediaItemViewModel item, string contentType)
+    {
         if (contentItemsViewModel.Count > 0 && string.IsNullOrWhiteSpace(contentItemsViewModel[^1].Model.Value))
         {
             contentItemsViewModel.RemoveAt(contentItemsViewModel.Count - 1);

@@ -388,7 +388,22 @@ public sealed class ThemeViewModel : ItemViewModel<Theme>
         }
     }
 
-    public void TryImportMedia(string filePath)
+    /// <summary>
+    /// Adds a media file (dropped on the theme) as a new question. A large picture is compressed in the background first.
+    /// </summary>
+    public async Task TryImportMediaAsync(string filePath)
+    {
+        var prepared = await ContentItemsViewModel.PrepareMediaAsync(OwnerRound?.OwnerPackage?.Document, filePath);
+
+        if (prepared != null)
+        {
+            ImportMedia(content => content.TryImportMedia(prepared.Value.File, prepared.Value.MediaType));
+        }
+    }
+
+    public void TryImportMedia(string filePath) => ImportMedia(content => content.TryImportMedia(filePath));
+
+    private void ImportMedia(Action<ContentItemsViewModel> import)
     {
         try
         {
@@ -400,7 +415,7 @@ public sealed class ThemeViewModel : ItemViewModel<Theme>
                     && existingQuestionParameter.ContentValue[0].Type == ContentTypes.Text
                     && existingQuestionParameter.ContentValue[0].Model.Value.Length == 0)
                 {
-                    existingQuestionParameter.ContentValue.TryImportMedia(filePath);
+                    import(existingQuestionParameter.ContentValue);
                     IsExpanded = true;
                     return;
                 }
@@ -416,7 +431,10 @@ public sealed class ThemeViewModel : ItemViewModel<Theme>
 
             if (questionViewModel.Parameters.TryGetValue(QuestionParameterNames.Question, out var questionParameter))
             {
-                questionParameter.ContentValue?.TryImportMedia(filePath);
+                if (questionParameter.ContentValue != null)
+                {
+                    import(questionParameter.ContentValue);
+                }
             }
 
             IsExpanded = true;

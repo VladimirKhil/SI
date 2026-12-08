@@ -420,16 +420,25 @@ public sealed class PackageViewModel : ItemViewModel<Package>
         OnPropertyChanged(nameof(Tags));
     }
 
-    private void SelectLogo_Executed(object? arg)
+    private async void SelectLogo_Executed(object? arg)
     {
         var model = arg as MediaItemViewModel;
 
         if (model == null)
         {
             var images = Document.Images;
+            var files = images.PickFiles();
+
+            if (files == null)
+            {
+                return;
+            }
+
+            // A large picture is compressed in the background
+            var preparedFiles = await images.PrepareFilesAsync(files);
             var previousFileCount = images.Files.Count;
 
-            images.AddItem.Execute(null);
+            images.AddFiles(preparedFiles);
 
             if (!images.HasPendingChanges)
             {

@@ -231,6 +231,32 @@ public partial class TreeDocView : UserControl
         e.Handled = true;
     }
 
+    /// <summary>
+    /// Adds dropped media files one by one. Large pictures are compressed in the background,
+    /// so the drop finishes at once and the editor stays responsive.
+    /// </summary>
+    private static async void ImportDroppedMedia(object dataContext, List<string> files)
+    {
+        try
+        {
+            foreach (var file in files)
+            {
+                if (dataContext is ContentItemsViewModel contentItemsViewModel)
+                {
+                    await contentItemsViewModel.TryImportMediaAsync(file);
+                }
+                else if (dataContext is ThemeViewModel themeViewModel)
+                {
+                    await themeViewModel.TryImportMediaAsync(file);
+                }
+            }
+        }
+        catch (Exception exc)
+        {
+            MainViewModel.ShowError(exc);
+        }
+    }
+
     private void Main_Drop(object sender, DragEventArgs e)
     {
         e.Handled = true;
@@ -254,6 +280,8 @@ public partial class TreeDocView : UserControl
                     return;
                 }
 
+                var mediaFiles = new List<string>();
+
                 foreach (var file in files)
                 {
                     var longPathString = FileHelper.GetLongPathName(file);
@@ -270,20 +298,13 @@ public partial class TreeDocView : UserControl
                             break;
 
                         default:
-                            if (itemsControl.DataContext is ContentItemsViewModel contentItemsViewModel)
-                            {
-                                contentItemsViewModel.TryImportMedia(longPathString);
-                            }
-                            else if (itemsControl.DataContext is ThemeViewModel themeViewModel)
-                            {
-                                themeViewModel.TryImportMedia(longPathString);
-                            }
-
+                            mediaFiles.Add(longPathString);
                             break;
                     }
                 }
 
                 e.Effects = e.AllowedEffects;
+                ImportDroppedMedia(itemsControl.DataContext, mediaFiles);
                 return;
             }
 
