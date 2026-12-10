@@ -1,7 +1,6 @@
 using SIQuester.ViewModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Media;
 
 namespace SIQuester.Behaviors;
@@ -11,221 +10,214 @@ namespace SIQuester.Behaviors;
 /// ("join with next"), so the group is visible at a glance.
 /// The frame follows the outline of the joined items only: items laid out side by side
 /// that are not in the group stay outside of it.
-/// Usage on the content ListBox: <c>lb:JoinFrames.IsEnabled="True"</c>.
 /// </summary>
-public static class JoinFrames
+/// <remarks>
+/// Lives inside the content list template, on top of its <see cref="ItemsPresenter" />:
+/// <c>&lt;Grid&gt;&lt;ItemsPresenter /&gt;&lt;lb:JoinFrames /&gt;&lt;/Grid&gt;</c>.
+/// It is a part of the list itself (not an adorner), so the frame always moves together with the items:
+/// an adorner layer above the scrolling tree lost track of the list and drew the frame shifted
+/// (e.g. a song joined with a picture got a frame lower than the items, over the answer).
+/// </remarks>
+public sealed class JoinFrames : FrameworkElement
 {
-    public static bool GetIsEnabled(DependencyObject obj) => (bool)obj.GetValue(IsEnabledProperty);
+    /// <summary>
+    /// How far the frame goes around each item. Also closes the small gaps between neighbouring items,
+    /// so a group becomes one shape.
+    /// </summary>
+    private const double Inflate = 4;
 
-    public static void SetIsEnabled(DependencyObject obj, bool value) => obj.SetValue(IsEnabledProperty, value);
-
-    public static readonly DependencyProperty IsEnabledProperty = DependencyProperty.RegisterAttached(
-        "IsEnabled", typeof(bool), typeof(JoinFrames), new PropertyMetadata(false, OnIsEnabledChanged));
+    private ItemsControl? _list;
 
     /// <summary>
-    /// Adorner and layout handler of a list that is on screen.
+    /// Item bounds of every group, in this element's coordinates.
     /// </summary>
-    private sealed record Attachment(AdornerLayer Layer, FramesAdorner Adorner, EventHandler OnLayout);
+    private List<List<Rect>> _groups = new();
 
-    private static readonly DependencyProperty AttachmentProperty = DependencyProperty.RegisterAttached(
-        "Attachment", typeof(Attachment), typeof(JoinFrames), new PropertyMetadata(null));
-
-    private static void OnIsEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    public JoinFrames()
     {
-        if (d is not ItemsControl list || e.NewValue is not true)
-        {
-            return;
-        }
+        IsHitTestVisible = false;
+        Focusable = false;
 
         // Follow the layout only while the list is on screen: no handlers pile up and closed lists are freed
-        list.Loaded += (_, _) => Attach(list);
-        list.Unloaded += (_, _) => Detach(list);
-
-        if (list.IsLoaded)
-        {
-            Attach(list);
-        }
+        Loaded += (_, _) => Attach();
+        Unloaded += (_, _) => Detach();
     }
 
-    private static void Attach(ItemsControl list)
+    private void Attach()
     {
-        if (list.GetValue(AttachmentProperty) != null)
+        if (_list != null)
         {
             return;
         }
 
-        var layer = AdornerLayer.GetAdornerLayer(list);
+        _list = TemplatedParent as ItemsControl ?? ItemsControl.GetItemsOwner(this) ?? FindList();
 
-        if (layer == null)
+        if (_list == null)
         {
             return;
         }
-
-        var adorner = new FramesAdorner(list);
-        layer.Add(adorner);
 
         // Joining/unjoining changes the link icon and therefore the layout: redraw after a layout pass
-        EventHandler onLayout = (_, _) => adorner.Refresh();
-        list.LayoutUpdated += onLayout;
-
-        list.SetValue(AttachmentProperty, new Attachment(layer, adorner, onLayout));
+        _list.LayoutUpdated += OnLayoutUpdated;
+        Refresh();
     }
 
-    private static void Detach(ItemsControl list)
+    private ItemsControl? FindList()
     {
-        if (list.GetValue(AttachmentProperty) is not Attachment attachment)
+        DependencyObject? current = this;
+
+        while (current != null)
+        {
+            current = VisualTreeHelper.GetParent(current);
+
+            if (current is ItemsControl list)
+            {
+                return list;
+            }
+        }
+
+        return null;
+    }
+
+    private void Detach()
+    {
+        if (_list == null)
         {
             return;
         }
 
-        list.LayoutUpdated -= attachment.OnLayout;
-
-        try
-        {
-            attachment.Layer.Remove(attachment.Adorner);
-        }
-        catch
-        {
-            // The layer is already gone
-        }
-
-        list.ClearValue(AttachmentProperty);
+        _list.LayoutUpdated -= OnLayoutUpdated;
+        _list = null;
     }
 
-    private sealed class FramesAdorner : Adorner
+    private void OnLayoutUpdated(object? sender, EventArgs e) => Refresh();
+
+    private void Refresh()
     {
-        /// <summary>
-        /// How far the frame goes around each item. Also closes the small gaps between neighbouring items,
-        /// so a group becomes one shape.
-        /// </summary>
-        private const double Inflate = 4;
-
-        private readonly ItemsControl _list;
-
-        /// <summary>
-        /// Item bounds of every group.
-        /// </summary>
-        private List<List<Rect>> _groups = new();
-
-        public FramesAdorner(ItemsControl list) : base(list)
+        if (_list == null)
         {
-            _list = list;
-            IsHitTestVisible = false;
+            return;
         }
 
-        public void Refresh()
+        // Turned off in the settings: nothing to draw, nothing to compute
+        if (Visibility != Visibility.Visible)
         {
-            // Most lists have no joined items: skip the position math entirely (this runs after every layout pass)
-            if (_groups.Count == 0 && !HasJoinedItems())
-            {
-                return;
-            }
+            _groups = new();
+            return;
+        }
 
-            var groups = ComputeGroups();
+        // Most lists have no joined items: skip the position math entirely (this runs after every layout pass)
+        if (_groups.Count == 0 && !HasJoinedItems(_list))
+        {
+            return;
+        }
 
-            if (!SameGroups(groups, _groups))
+        var groups = ComputeGroups(_list);
+
+        if (!SameGroups(groups, _groups))
+        {
+            _groups = groups;
+            InvalidateVisual();
+        }
+    }
+
+    private static bool HasJoinedItems(ItemsControl list)
+    {
+        var count = list.Items.Count;
+
+        for (var i = 0; i < count - 1; i++)
+        {
+            if (list.Items[i] is ContentItemViewModel item && !item.Model.WaitForFinish)
             {
-                _groups = groups;
-                InvalidateVisual();
+                return true;
             }
         }
 
-        private bool HasJoinedItems()
-        {
-            var count = _list.Items.Count;
+        return false;
+    }
 
-            for (var i = 0; i < count - 1; i++)
+    private static bool SameGroups(List<List<Rect>> a, List<List<Rect>> b) =>
+        a.Count == b.Count && a.Zip(b).All(pair => pair.First.SequenceEqual(pair.Second));
+
+    private List<List<Rect>> ComputeGroups(ItemsControl list)
+    {
+        var result = new List<List<Rect>>();
+        List<Rect>? chain = null;
+
+        for (var i = 0; i < list.Items.Count; i++)
+        {
+            if (list.Items[i] is not ContentItemViewModel item
+                || list.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container
+                || !container.IsVisible)
             {
-                if (_list.Items[i] is ContentItemViewModel item && !item.Model.WaitForFinish)
-                {
-                    return true;
-                }
+                chain = null;
+                continue;
             }
 
-            return false;
+            // Item bounds in this element's own coordinates: the frame is drawn exactly where the item is
+            var bounds = new Rect(container.TranslatePoint(new Point(0, 0), this), container.RenderSize);
+
+            var joinsNext = !item.Model.WaitForFinish && i < list.Items.Count - 1;
+
+            if (chain != null)
+            {
+                chain.Add(bounds); // continue the current group with this item
+            }
+            else if (joinsNext)
+            {
+                chain = new List<Rect> { bounds };
+            }
+
+            if (!joinsNext && chain != null)
+            {
+                result.Add(chain);
+                chain = null;
+            }
         }
 
-        private static bool SameGroups(List<List<Rect>> a, List<List<Rect>> b) =>
-            a.Count == b.Count && a.Zip(b).All(pair => pair.First.SequenceEqual(pair.Second));
+        return result;
+    }
 
-        private List<List<Rect>> ComputeGroups()
+    /// <summary>
+    /// Outline of a group: union of the (slightly enlarged, rounded) item rectangles.
+    /// </summary>
+    private static Geometry BuildOutline(List<Rect> items)
+    {
+        Geometry outline = Geometry.Empty;
+
+        foreach (var rect in items)
         {
-            var result = new List<List<Rect>>();
-            List<Rect>? chain = null;
+            var r = rect;
+            r.Inflate(Inflate, Inflate);
+            var piece = new RectangleGeometry(r, 6, 6);
 
-            for (var i = 0; i < _list.Items.Count; i++)
-            {
-                if (_list.Items[i] is not ContentItemViewModel item
-                    || _list.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container
-                    || !container.IsVisible)
-                {
-                    chain = null;
-                    continue;
-                }
-
-                var bounds = new Rect(container.TranslatePoint(new Point(0, 0), _list), container.RenderSize);
-                var joinsNext = !item.Model.WaitForFinish && i < _list.Items.Count - 1;
-
-                if (chain != null)
-                {
-                    chain.Add(bounds); // continue the current group with this item
-                }
-                else if (joinsNext)
-                {
-                    chain = new List<Rect> { bounds };
-                }
-
-                if (!joinsNext && chain != null)
-                {
-                    result.Add(chain);
-                    chain = null;
-                }
-            }
-
-            return result;
+            outline = outline.IsEmpty()
+                ? piece
+                : Geometry.Combine(outline, piece, GeometryCombineMode.Union, null);
         }
 
-        /// <summary>
-        /// Outline of a group: union of the (slightly enlarged, rounded) item rectangles.
-        /// </summary>
-        private static Geometry BuildOutline(List<Rect> items)
+        outline.Freeze();
+        return outline;
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        if (_groups.Count == 0)
         {
-            Geometry outline = Geometry.Empty;
-
-            foreach (var rect in items)
-            {
-                var r = rect;
-                r.Inflate(Inflate, Inflate);
-                var piece = new RectangleGeometry(r, 6, 6);
-
-                outline = outline.IsEmpty()
-                    ? piece
-                    : Geometry.Combine(outline, piece, GeometryCombineMode.Union, null);
-            }
-
-            outline.Freeze();
-            return outline;
+            return;
         }
 
-        protected override void OnRender(DrawingContext drawingContext)
+        var accent = TryFindResource("Ui.Accent") as SolidColorBrush ?? Brushes.SteelBlue;
+
+        var fill = new SolidColorBrush(Color.FromArgb(0x14, accent.Color.R, accent.Color.G, accent.Color.B));
+        fill.Freeze();
+
+        var pen = new Pen(accent, 1.5) { DashStyle = new DashStyle(new double[] { 4, 2 }, 0), LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+
+        foreach (var group in _groups)
         {
-            if (_groups.Count == 0)
-            {
-                return;
-            }
-
-            var accent = _list.TryFindResource("MahApps.Brushes.Accent") as SolidColorBrush ?? Brushes.SteelBlue;
-
-            var fill = new SolidColorBrush(Color.FromArgb(0x14, accent.Color.R, accent.Color.G, accent.Color.B));
-            fill.Freeze();
-
-            var pen = new Pen(accent, 1.5) { DashStyle = new DashStyle(new double[] { 4, 2 }, 0), LineJoin = PenLineJoin.Round };
-            pen.Freeze();
-
-            foreach (var group in _groups)
-            {
-                drawingContext.DrawGeometry(fill, pen, BuildOutline(group));
-            }
+            drawingContext.DrawGeometry(fill, pen, BuildOutline(group));
         }
     }
 }

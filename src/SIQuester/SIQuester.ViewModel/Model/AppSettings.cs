@@ -506,6 +506,25 @@ public sealed class AppSettings : INotifyPropertyChanged
         }
     }
 
+    private bool _showJoinFrames = true;
+
+    /// <summary>
+    /// Draw a dashed frame around content items joined to play together ("join with next").
+    /// </summary>
+    [DefaultValue(true)]
+    public bool ShowJoinFrames
+    {
+        get => _showJoinFrames;
+        set
+        {
+            if (_showJoinFrames != value)
+            {
+                _showJoinFrames = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private string? _language = null;
 
     /// <summary>
@@ -738,6 +757,7 @@ public sealed class AppSettings : INotifyPropertyChanged
         CheckFileSize = defaultSettings.CheckFileSize;
         SetRightAnswerFromFileName = defaultSettings.SetRightAnswerFromFileName;
         AskToSetTagsOnSave = defaultSettings.AskToSetTagsOnSave;
+        ShowJoinFrames = defaultSettings.ShowJoinFrames;
         UseImageDuration = defaultSettings.UseImageDuration;
         ImageDurationSeconds = defaultSettings.ImageDurationSeconds;
         Theme = defaultSettings.Theme;
