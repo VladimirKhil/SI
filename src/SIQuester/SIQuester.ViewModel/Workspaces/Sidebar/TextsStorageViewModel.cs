@@ -90,15 +90,20 @@ public abstract class TextsStorageViewModel<T> : TextsStorageViewModelBase
 
     private void Item_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (sender == null || e.PropertyName == null)
+        {
+            return;
+        }
+
         if (e.PropertyName == "Year") // TODO -> nameof
         {
             var ext = e as ExtendedPropertyChangedEventArgs<int>;
-            OnChanged(new SimplePropertyValueChange { Element = sender, PropertyName = e.PropertyName, Value = ext.OldValue });
+            OnChanged(new SimplePropertyValueChange { Element = sender, PropertyName = e.PropertyName, Value = ext?.OldValue });
         }
         else
         {
             var ext = e as ExtendedPropertyChangedEventArgs<string>;
-            OnChanged(new SimplePropertyValueChange { Element = sender, PropertyName = e.PropertyName, Value = ext.OldValue });
+            OnChanged(new SimplePropertyValueChange { Element = sender, PropertyName = e.PropertyName, Value = ext?.OldValue });
         }
     }
 

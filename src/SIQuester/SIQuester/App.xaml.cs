@@ -447,7 +447,7 @@ public partial class App : Application
                 exception = exception.InnerException;
             }
 
-            var errorInfo = new ErrorInfo { Time = DateTime.Now, Version = version, Error = systemMessage.ToString() };
+            var errorInfo = new ErrorInfo(version, DateTime.Now, systemMessage.ToString());
 #if !DEBUG
             var dialog = new TaskDialog
             {

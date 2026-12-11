@@ -100,8 +100,8 @@ public sealed class ThemeViewModel : ItemViewModel<Theme>
     /// </summary>
     internal void UpdateStats()
     {
-        QuestionsWithTextCount = Questions.Count(q => QuestionExtensions.HasContent(q.Model));
-        QuestionsWithAnswerCount = Questions.Count(q => q.Model.HasAnswer());
+        QuestionsWithTextCount = Questions.Count(q => q.Model.IsNormallyEmpty() || q.Model.HasContent());
+        QuestionsWithAnswerCount = Questions.Count(q => q.Model.IsNormallyEmpty() || q.Model.HasAnswer());
     }
 
     public ThemeViewModel(Theme theme)

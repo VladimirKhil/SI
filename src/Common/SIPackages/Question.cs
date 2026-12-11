@@ -91,6 +91,8 @@ public sealed class Question : InfoOwner, IEquatable<Question>
             _typeName = reader.Value.LimitLengthBy(limits?.TextLength);
         }
 
+        _typeName = ConvertType(_typeName);
+
         var right = true;
         var read = true;
 
@@ -223,6 +225,14 @@ public sealed class Question : InfoOwner, IEquatable<Question>
             }
         }
     }
+
+    // To handle new types; will be removed in the future
+    private static string ConvertType(string type) => type switch
+    {
+        QuestionTypes.WithButton => QuestionTypes.Simple,
+        QuestionTypes.ForYourself => QuestionTypes.NoRisk,
+        _ => type,
+    };
 
     /// <inheritdoc />
     public override void WriteXml(XmlWriter writer)

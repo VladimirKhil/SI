@@ -414,7 +414,7 @@ public sealed class MainViewModel : ModelViewBase, INotifyPropertyChanged
         AppSettings.Default.History.Remove(filePath);
     }
 
-    private static void OpenFolder(string path)
+    private void OpenFolder(string path)
     {
         try
         {
@@ -422,7 +422,7 @@ public sealed class MainViewModel : ModelViewBase, INotifyPropertyChanged
         }
         catch (Exception exc)
         {
-            PlatformManager.Instance.ShowErrorMessage(exc.Message);
+            _platformService.ShowErrorMessage(exc.Message);
         }
     }
 
@@ -493,7 +493,7 @@ public sealed class MainViewModel : ModelViewBase, INotifyPropertyChanged
         }
     }
 
-    private static void ShowCorruptedPackageError(string path)
+    private void ShowCorruptedPackageError(string path)
     {
         var autoSavePath = Path.Combine(
             Path.GetTempPath(),
@@ -520,7 +520,7 @@ public sealed class MainViewModel : ModelViewBase, INotifyPropertyChanged
 
         options.Add(new UserOption(Resources.Close, "", () => { }));
 
-        PlatformManager.Instance.ShowSelectOptionDialog(title.ToString(), options.ToArray());
+        _platformService.ShowSelectOptionDialog(title.ToString(), options.ToArray());
     }
 
     /// <summary>

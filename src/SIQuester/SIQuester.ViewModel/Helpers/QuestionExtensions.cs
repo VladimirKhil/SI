@@ -14,7 +14,7 @@ internal static class QuestionExtensions
     /// <param name="question">Question to check.</param>
     internal static bool IsFilled(this Question question) => IsNormallyEmpty(question) || HasContent(question) && question.HasAnswer();
 
-    private static bool IsNormallyEmpty(this Question question) =>
+    internal static bool IsNormallyEmpty(this Question question) =>
         question.Price == Question.InvalidPrice || question.TypeName == QuestionTypes.SecretNoQuestion;
 
     /// <summary>
@@ -54,7 +54,7 @@ internal static class QuestionExtensions
         && body.ContentValue.Any(item => item.Type != ContentTypes.Text);
 
     // Only the question parameter counts as content (text or media); the complex answer parameter is ignored
-    internal static bool HasContent(Question question) =>
+    internal static bool HasContent(this Question question) =>
         question.Parameters.TryGetValue(QuestionParameterNames.Question, out var body)
         && body.ContentValue != null
         && body.ContentValue.Any(item => !string.IsNullOrWhiteSpace(item.Value));
