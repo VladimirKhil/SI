@@ -81,6 +81,10 @@ body {
     top: 0 !important;
 }
 
+.tableBackground {
+	opacity: 1 !important;
+}
+
 .clickableAnswer {
     pointer-events: none;
     cursor: default;

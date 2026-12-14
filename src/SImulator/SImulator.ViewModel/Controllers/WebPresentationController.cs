@@ -576,11 +576,20 @@ public sealed class WebPresentationController : IPresentationController, IWebInt
         Language = language
     });
 
-    public void SetReadingSpeed(int readingSpeed) => SendMessageCore(new
+    public void SetReadingSpeed(int readingSpeed)
     {
-        Type = "setReadingSpeed",
-        ReadingSpeed = readingSpeed
-    });
+        SendMessageCore(new
+        {
+            Type = "setReadingSpeed",
+            ReadingSpeed = readingSpeed
+        });
+
+        SendMessageCore(new
+        {
+            Type = "setManaged",
+            IsManaged = readingSpeed == 0
+        });
+    }
 
     public void SetAttachContentToTable(bool attach) => SendMessage(new
     {
