@@ -1,4 +1,4 @@
-using Notions;
+﻿using Notions;
 using SICore.Clients;
 using SICore.Clients.Game;
 using SICore.Clients.Game.Plugins.Stakes;
@@ -1292,6 +1292,11 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
                 var outcome = _state.CurPriceRight;
                 updateSum = (int)(outcome * _state.Answerer.AnswerValidationFactor);
 
+                if (_state.Answerer.AnswerValidationFactor != 1.0)
+                {
+                    _actions.SendMessageWithArgs(Messages.PlayerAnswer, _state.AnswererIndex, $"x{_state.Answerer.AnswerValidationFactor}");
+                }
+
                 if (!_state.HiddenPersons)
                 {
                     _actions.ShowmanReplicNew(MessageCode.RightAnswer, outcome, _state.Answerer.AnswerValidationFactor);
@@ -1388,6 +1393,12 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
                 else
                 {
                     updateSum = (int)(outcome * _state.Answerer.AnswerValidationFactor);
+
+                    if (_state.Answerer.AnswerValidationFactor != 1.0)
+                    {
+                        _actions.SendMessageWithArgs(Messages.PlayerAnswer, _state.AnswererIndex, $"x{_state.Answerer.AnswerValidationFactor}");
+                    }
+
                     _actions.OnPlayerOutcome(_state.AnswererIndex, false, updateSum);
 
                     if (!_state.HiddenPersons)
