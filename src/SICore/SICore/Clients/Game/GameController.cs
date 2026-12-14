@@ -977,8 +977,18 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
     {
         if (_stopReason != StopReason.None)
         {
-            _tasksHistory.AddLogEntry($"Stop skipped. Current reason: {_stopReason}, new reason: {reason}");
-            return false;
+            if (reason == StopReason.Move
+                && _state.MoveDirection == MoveDirections.Back
+                && (_stopReason == StopReason.Appellation
+                    || _stopReason == StopReason.Decision && _state.Decision == DecisionType.Appellation))
+            {
+                _tasksHistory.AddLogEntry($"Back overrides pending {_stopReason} for appellation");
+            }
+            else
+            {
+                _tasksHistory.AddLogEntry($"Stop skipped. Current reason: {_stopReason}, new reason: {reason}");
+                return false;
+            }
         }
 
         if (reason == StopReason.Decision)
@@ -2068,6 +2078,8 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
                     case MoveDirections.Back:
                         if (Engine.CanMoveBack)
                         {
+                            CancelQuestionInterruptionForBack();
+
                             if (_completion != null)
                             {
                                 _completion();
@@ -2175,6 +2187,31 @@ public sealed class GameController : ITaskRunHandler<Tasks>, IDisposable
         _stopReason = StopReason.None;
 
         return (stop, newTask);
+    }
+
+    private void CancelQuestionInterruptionForBack()
+    {
+        if (_state.QuestionPlay.AppellationState != AppellationState.None)
+        {
+            _actions.SendAppellationCancellationsToActivePlayers();
+
+            if (_state.Decision == DecisionType.Appellation)
+            {
+                StopWaiting();
+            }
+
+            _actions.SendMessageWithArgs(Messages.Appellation, '-');
+            _state.QuestionPlay.AppellationState = AppellationState.None;
+            _state.QuestionPlay.Appellations.Clear();
+            _state.QuestionPlay.AppellationIndex = 0;
+            _state.AppelaerIndex = -1;
+            _state.AppellationCallerIndex = -1;
+            _state.AppellationAwaitedVoteCount = 0;
+            _state.AppellationTotalVoteCount = 0;
+            _state.AppellationPositiveVoteCount = 0;
+            _state.AppellationNegativeVoteCount = 0;
+            _taskRunner.ClearOldTasks();
+        }
     }
 
     private void GoodLuck()
