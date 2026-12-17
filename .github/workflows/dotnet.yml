@@ -57,3 +57,7 @@ jobs:
       env:
         SIQUESTER_EXE: ${{ github.workspace }}\bin\AnyCPU.Debug\SIQuester\net10.0-windows7.0\SIQuester.exe
       run: dotnet test test/SIQuester/SIQuester.UI.Tests/SIQuester.UI.Tests.csproj -c Debug --verbosity normal
+    - name: Show SIQuester logs on failure
+      if: failure()
+      shell: pwsh
+      run: Get-ChildItem 'bin/AnyCPU.Debug/SIQuester/net10.0-windows7.0/log/*.log' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName }

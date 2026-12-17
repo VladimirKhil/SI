@@ -72,6 +72,16 @@ public sealed class PackageCreationTests
         var element = Retry.WhileNull(
             () => window.FindFirstDescendant(cf => cf.ByAutomationId(automationId)),
             timeout: TimeSpan.FromSeconds(15)).Result;
-        return element ?? throw new AssertionException($"UI element '{automationId}' was not found.");
+        if (element is null)
+        {
+            var elements = window.FindAllDescendants()
+                .Select(child => $"{child.ControlType}: id='{child.AutomationId}', name='{child.Name}'")
+                .Take(250);
+            throw new AssertionException(
+                $"UI element '{automationId}' was not found in window '{window.Name}' (id='{window.AutomationId}')."
+                + Environment.NewLine + string.Join(Environment.NewLine, elements));
+        }
+
+        return element;
     }
 }
