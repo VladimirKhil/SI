@@ -41,3 +41,19 @@ jobs:
       run: dotnet test test/SImulator/SImulator.ViewModel.Tests/SImulator.ViewModel.Tests.csproj --verbosity normal
     - name: Run SIGame.ViewModel tests
       run: dotnet test test/SIGame/SIGame.ViewModel.Tests/SIGame.ViewModel.Tests.csproj --verbosity normal
+
+  siquester-ui:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v3
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v2
+      with:
+        dotnet-version: 10.0.x
+    - name: Build SIQuester
+      run: dotnet build src/SIQuester/SIQuester/SIQuester.csproj -c Debug -p:Platform=AnyCPU
+    - name: Run SIQuester UI tests
+      env:
+        SIQUESTER_EXE: ${{ github.workspace }}\bin\AnyCPU.Debug\SIQuester\net10.0-windows7.0\SIQuester.exe
+      run: dotnet test test/SIQuester/SIQuester.UI.Tests/SIQuester.UI.Tests.csproj -c Debug --verbosity normal

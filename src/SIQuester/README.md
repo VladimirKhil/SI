@@ -140,6 +140,20 @@ Important navigation hotspots in this area include:
 - `../Common/SIPackages/README.md` — SIQ package model and file format
 - `../../ARCHITECTURE.md` — repository-wide architecture map
 
+## Desktop UI tests
+
+The UI tests use FlaUI UIA3 and NUnit to automate the real WPF application through Windows UI Automation. Run them on Windows in an unlocked, interactive desktop session with the .NET 10 SDK and desktop runtime. Use a fresh, disposable Windows user profile with the default tree view: SIQuester reads that user's settings and may access its usual application data. The test isolates its temporary files and terminates only the process it starts; it does not save the created package.
+
+From the repository root in PowerShell:
+
+```powershell
+dotnet build src/SIQuester/SIQuester/SIQuester.csproj -c Debug -p:Platform=AnyCPU
+$env:SIQUESTER_EXE = (Resolve-Path 'bin/AnyCPU.Debug/SIQuester/net10.0-windows7.0/SIQuester.exe').Path
+dotnet test test/SIQuester/SIQuester.UI.Tests/SIQuester.UI.Tests.csproj -c Debug
+```
+
+Keep the desktop session available while the test runs. These tests are separate from the headless unit-test suite and run in the `siquester-ui` Windows job for pull requests and pushes to `master`.
+
 ## Files usually safe to ignore first
 
 - `Properties/Resources.Designer.cs`

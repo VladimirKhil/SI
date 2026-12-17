@@ -2511,6 +2511,7 @@
                         </StackPanel>
 
                         <TextBox
+                            AutomationProperties.AutomationId="EditorPackageName"
                             FontSize="{Binding (TextBlock.FontSize), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Multiplier}, ConverterParameter=1.4}"
                             Style="{StaticResource LightTextBox}"
                             Text="{Binding Model.Name}"
