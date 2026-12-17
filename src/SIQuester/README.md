@@ -144,6 +144,8 @@ Important navigation hotspots in this area include:
 
 The UI tests use FlaUI UIA3 and NUnit to automate the real WPF application through Windows UI Automation. Run them on Windows in an unlocked, interactive desktop session with the .NET 10 SDK and desktop runtime. Use a fresh, disposable Windows user profile with the default tree view: SIQuester reads that user's settings and may access its usual application data. The test isolates its temporary files and terminates only the process it starts; it does not save the created package.
 
+SIQuester normally disables its UI Automation tree to avoid WPF automation issues. The tests set `SIQUESTER_ENABLE_UI_AUTOMATION=1` only on the launched process to expose the tree; normal launches retain the workaround.
+
 From the repository root in PowerShell:
 
 ```powershell

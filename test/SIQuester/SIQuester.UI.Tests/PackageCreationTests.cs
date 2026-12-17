@@ -32,6 +32,7 @@ public sealed class PackageCreationTests
             };
             startInfo.Environment["TEMP"] = tempDirectory;
             startInfo.Environment["TMP"] = tempDirectory;
+            startInfo.Environment["SIQUESTER_ENABLE_UI_AUTOMATION"] = "1";
 
             using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("SIQuester did not start.");
             try
