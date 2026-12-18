@@ -254,8 +254,11 @@ public partial class MainWindow : MetroWindow
         return true;
     }
 
-    // Prevents some weird WPF automation issues (totally disables automation)
-    protected override AutomationPeer OnCreateAutomationPeer() => new CustomWindowAutomationPeer(this);
+    // Keep the existing automation workaround unless explicitly enabled for UI tests.
+    protected override AutomationPeer OnCreateAutomationPeer() =>
+        Environment.GetEnvironmentVariable("SIQUESTER_ENABLE_UI_AUTOMATION") == "1"
+            ? base.OnCreateAutomationPeer()
+            : new CustomWindowAutomationPeer(this);
 
     private sealed class CustomWindowAutomationPeer : FrameworkElementAutomationPeer
     {

@@ -328,6 +328,7 @@
         <metro:WindowCommands ShowSeparators="False" ShowLastSeparator="False">
             <Button
                 Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+                AutomationProperties.AutomationId="NewPackage"
                 ToolTip="{x:Static lp:Resources.ToolTipNew}"
                 Command="ApplicationCommands.New">
                 <Path Stretch="Uniform" Fill="White" Margin="4,2" Data="{Binding Source={StaticResource app_new},Path=Data}" />

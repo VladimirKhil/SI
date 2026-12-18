@@ -160,6 +160,7 @@
             <TextBox
                 Grid.Row="4"
                 Grid.Column="1"
+                AutomationProperties.AutomationId="NewPackageName"
                 Text="{Binding PackageName}"
                 Margin="4"
                 Background="{Binding Theme, Source={x:Static m:AppSettings.Default}, Converter={StaticResource ThemeBackgroundConverter}, FallbackValue=#FFFBFBFF, TargetNullValue=#FFFBFBFF}"
