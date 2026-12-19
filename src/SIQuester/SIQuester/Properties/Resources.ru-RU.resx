@@ -219,6 +219,9 @@
   <data name="AppWillBeClosed" xml:space="preserve">
     <value>Программа будет закрыта. При повторном возникновении этой ошибки обратитесь к разработчику</value>
   </data>
+  <data name="ShowJoinFrames" xml:space="preserve">
+    <value>Обводить рамкой элементы, объединённые для совместного показа</value>
+  </data>
   <data name="AskToSetTagsOnSave" xml:space="preserve">
     <value>Предлагать задавать теги при сохранении (если они отсутствуют)</value>
   </data>
