@@ -207,7 +207,7 @@ public sealed class JoinFrames : FrameworkElement
             return;
         }
 
-        var accent = TryFindResource("Ui.Accent") as SolidColorBrush ?? Brushes.SteelBlue;
+        var accent = TryFindResource("MahApps.Brushes.Accent") as SolidColorBrush ?? Brushes.SteelBlue;
 
         var fill = new SolidColorBrush(Color.FromArgb(0x14, accent.Color.R, accent.Color.G, accent.Color.B));
         fill.Freeze();
