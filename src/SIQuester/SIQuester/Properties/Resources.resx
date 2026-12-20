@@ -231,6 +231,57 @@
   <data name="Audio" xml:space="preserve">
     <value>Audio</value>
   </data>
+  <data name="AudioEditCommand" xml:space="preserve">
+    <value>Trim and even out loudness…</value>
+  </data>
+  <data name="AudioEditEnd" xml:space="preserve">
+    <value>End</value>
+  </data>
+  <data name="AudioEditError" xml:space="preserve">
+    <value>Could not process the sound: {0}</value>
+  </data>
+  <data name="AudioEditFadeIn" xml:space="preserve">
+    <value>Fade in (0.5 s)</value>
+  </data>
+  <data name="AudioEditFadeOut" xml:space="preserve">
+    <value>Fade out (1.5 s)</value>
+  </data>
+  <data name="AudioEditHint" xml:space="preserve">
+    <value>Select a fragment on the waveform with the mouse or type the time. Double-click selects the whole file.</value>
+  </data>
+  <data name="AudioEditLength" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="AudioEditListen" xml:space="preserve">
+    <value>Listen</value>
+  </data>
+  <data name="AudioEditLoading" xml:space="preserve">
+    <value>Reading the sound…</value>
+  </data>
+  <data name="AudioEditLoudness" xml:space="preserve">
+    <value>Loudness now: {0:0.0} LUFS, will be: {1:0.0} LUFS ({2:+0.0;−0.0;0} dB)</value>
+  </data>
+  <data name="AudioEditNormalize" xml:space="preserve">
+    <value>Even out loudness (−16 LUFS, like other sounds of the package)</value>
+  </data>
+  <data name="AudioEditSaving" xml:space="preserve">
+    <value>Saving as MP3…</value>
+  </data>
+  <data name="AudioEditSilence" xml:space="preserve">
+    <value>The sound is too quiet to measure its loudness</value>
+  </data>
+  <data name="AudioEditStart" xml:space="preserve">
+    <value>Start</value>
+  </data>
+  <data name="AudioEditStop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="AudioEditTitle" xml:space="preserve">
+    <value>Trim and even out loudness</value>
+  </data>
+  <data name="AudioEditTooShort" xml:space="preserve">
+    <value>The fragment is too short</value>
+  </data>
   <data name="Author" xml:space="preserve">
     <value>Author</value>
   </data>
@@ -715,6 +766,12 @@ When there are some questions in theme, they will be used as examples</value>
   <data name="MakeRight" xml:space="preserve">
     <value>Set as right answer</value>
   </data>
+  <data name="MediaNoAudioTrack" xml:space="preserve">
+    <value>The file has no audio track</value>
+  </data>
+  <data name="MediaNormalizing" xml:space="preserve">
+    <value>Evening out the loudness of "{0}"…</value>
+  </data>
   <data name="MircScript" xml:space="preserve">
     <value>mIRC Script</value>
   </data>
@@ -756,6 +813,9 @@ When there are some questions in theme, they will be used as examples</value>
   </data>
   <data name="NonStandardPackageParameters" xml:space="preserve">
     <value>Custom package settings</value>
+  </data>
+  <data name="NormalizeAudioOnAdd" xml:space="preserve">
+    <value>Even out the loudness of added sounds (so that tracks are not alternately quiet and loud)</value>
   </data>
   <data name="NotEnoughMemoryToStartApp" xml:space="preserve">
     <value>Not enough memory to run the program!</value>

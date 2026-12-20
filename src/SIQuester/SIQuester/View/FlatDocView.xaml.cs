@@ -637,7 +637,7 @@ public partial class FlatDocView : UserControl
         var document = (QDocument)DataContext;
 
         var collection = document.GetCollection(mediaType);
-        var item = collection.AddFile(filePath);
+        var item = collection.AddFile(filePath, process: true);
 
         if (contentItemsViewModel.Count > 0 && string.IsNullOrWhiteSpace(contentItemsViewModel[^1].Model.Value))
         {

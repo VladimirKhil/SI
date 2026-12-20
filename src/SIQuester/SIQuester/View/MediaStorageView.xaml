@@ -286,6 +286,26 @@
                             </Button>
                             
                             <Button
+                                VerticalAlignment="Top"
+                                Margin="5,0,0,0" Command="{Binding ElementName=root,Path=DataContext.EditAudioItem}"
+                                CommandParameter="{Binding}"
+                                Width="25"
+                                Height="25"
+                                ToolTip="{x:Static lp:Resources.AudioEditTitle}">
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" Foreground="{StaticResource IconBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8C6;" />
+
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Static ToolBar.ButtonStyleKey}}">
+                                        <Style.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <Button
                                 Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
                                 Margin="5,0,0,0" Command="{Binding ElementName=root,Path=DataContext.NavigateToUsage}"
                                 CommandParameter="{Binding}"

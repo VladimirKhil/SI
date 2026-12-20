@@ -456,7 +456,7 @@ public sealed class ContentItemsViewModel : ItemsViewModel<ContentItemViewModel>
             var document = OwnerDocument ?? throw new InvalidOperationException("document is undefined");
 
             var collection = document.GetCollection(mediaType);
-            var item = collection.AddFile(filePath);
+            var item = collection.AddFile(filePath, process: true);
 
             if (Count > 0 && string.IsNullOrWhiteSpace(this[^1].Model.Value))
             {
