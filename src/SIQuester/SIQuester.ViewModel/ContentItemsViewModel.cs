@@ -3,6 +3,7 @@ using SIPackages.Core;
 using SIPackages.Models;
 using SIQuester.Model;
 using SIQuester.ViewModel.Contracts;
+using SIQuester.ViewModel.Helpers;
 using SIQuester.ViewModel.PlatformSpecific;
 using SIQuester.ViewModel.Properties;
 using System.Collections.Specialized;
@@ -324,13 +325,17 @@ public sealed class ContentItemsViewModel : ItemsViewModel<ContentItemViewModel>
 
             if (media.HasValue && media.Value.HasStream)
             {
-                var fileName = CurrentItem.Model.Value;
+                using var stream = media.Value.Stream!;
 
-                if (PlatformManager.Instance.ShowSaveUI(Resources.ExportMedia, "", null, ref fileName))
+                // The name in the package may have no extension or a wrong one: take the real format from the file contents
+                var header = MediaFileFormat.ReadHeader(stream);
+                string? fileName = MediaFileFormat.MakeSaveFileName(CurrentItem.Model.Value, header, out var extension);
+
+                if (PlatformManager.Instance.ShowSaveUI(Resources.ExportMedia, extension.TrimStart('.'), MediaFileFormat.MakeSaveFilter(extension), ref fileName))
                 {
-                    using var stream = media.Value.Stream!;
-                    using var fileStream = File.Open(fileName, FileMode.Create, FileAccess.Write);
+                    using var fileStream = File.Open(MediaFileFormat.EnsureExtension(fileName, extension), FileMode.Create, FileAccess.Write);
 
+                    fileStream.Write(header);
                     stream.CopyTo(fileStream);
                 }
             }
