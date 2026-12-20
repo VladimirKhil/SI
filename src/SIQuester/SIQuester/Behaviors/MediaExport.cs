@@ -1,5 +1,6 @@
 using SIQuester.ViewModel;
 using SIQuester.ViewModel.Contracts;
+using SIQuester.ViewModel.Helpers;
 using SIQuester.ViewModel.PlatformSpecific;
 using System.IO;
 using System.Windows;
@@ -44,7 +45,26 @@ public static class MediaExport
         menu.Items.Add(save);
 
         // Only when there is a file in the package to save (not for a web link or an empty logo)
-        menu.Opened += (_, _) => save.IsEnabled = TryGetMedia(element.DataContext, out _, out _);
+        menu.Opened += async (_, _) =>
+        {
+            var context = element.DataContext;
+            save.IsEnabled = TryGetMedia(context, out _, out _);
+
+            // Audio and video are loaded only when needed: on the first click the file may not be ready yet
+            if (!save.IsEnabled && context is ContentItemViewModel { Model.IsRef: true } item)
+            {
+                try
+                {
+                    await item.LoadMediaAsync();
+                }
+                catch
+                {
+                    return; // the error is shown by the editor itself
+                }
+
+                save.IsEnabled = TryGetMedia(context, out _, out _);
+            }
+        };
 
         element.ContextMenu = menu;
     }
@@ -77,29 +97,33 @@ public static class MediaExport
             return;
         }
 
-        string? fileName = Path.GetFileName(name);
-
-        if (!PlatformManager.Instance.ShowSaveUI(VmResources.ExportMedia, "", null, ref fileName))
-        {
-            return;
-        }
-
         try
         {
-            if (media.GetStream != null)
+            // The name in the package may have no extension or a wrong one: take the real format from the file contents
+            byte[] header;
+
+            using (var probe = OpenMedia(media))
             {
-                using var source = media.GetStream().Stream;
-                using var target = File.Create(fileName);
-                source.CopyTo(target);
+                header = MediaFileFormat.ReadHeader(probe);
             }
-            else
+
+            string? fileName = MediaFileFormat.MakeSaveFileName(name, header, out var extension);
+
+            if (!PlatformManager.Instance.ShowSaveUI(VmResources.ExportMedia, extension.TrimStart('.'), MediaFileFormat.MakeSaveFilter(extension), ref fileName))
             {
-                File.Copy(media.Uri, fileName, overwrite: true);
+                return;
             }
+
+            using var source = OpenMedia(media);
+            using var target = File.Create(MediaFileFormat.EnsureExtension(fileName, extension));
+            source.CopyTo(target);
         }
         catch (Exception exc)
         {
             PlatformManager.Instance.ShowExclamationMessage($"{VmResources.ExportMediaError}: {exc.Message}");
         }
     }
+
+    private static Stream OpenMedia(IMedia media) =>
+        media.GetStream != null ? media.GetStream().Stream : File.OpenRead(media.Uri);
 }
