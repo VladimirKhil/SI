@@ -766,6 +766,12 @@ When there are some questions in theme, they will be used as examples</value>
   <data name="MakeRight" xml:space="preserve">
     <value>Set as right answer</value>
   </data>
+  <data name="MediaConvertError" xml:space="preserve">
+    <value>Could not convert "{0}" to {1}: {2}</value>
+  </data>
+  <data name="MediaConverting" xml:space="preserve">
+    <value>Converting "{0}" to {1}…</value>
+  </data>
   <data name="MediaNoAudioTrack" xml:space="preserve">
     <value>The file has no audio track</value>
   </data>

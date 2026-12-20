@@ -7,7 +7,7 @@ using System.IO;
 namespace SIQuester.Helpers.MediaFoundation;
 
 /// <summary>
-/// Sound processing for the package: loudness normalization and saving to MP3.
+/// Sound and video processing for the package: conversion to MP3 / MP4 and loudness normalization.
 /// Methods are blocking: call them from a background thread.
 /// </summary>
 internal static class MediaProcessing
@@ -16,6 +16,43 @@ internal static class MediaProcessing
     /// A sound within ±1 dB of the target loudness is left as is (no needless re-encoding).
     /// </summary>
     private const double NormalizationToleranceDb = 1.0;
+
+    /// <summary>
+    /// Converts a sound into MP3 (bringing it to the common loudness if <paramref name="normalize" />).
+    /// </summary>
+    public static string ConvertAudio(string path, bool normalize, CancellationToken cancellationToken)
+    {
+        var clip = MediaFoundationCodec.DecodeAudio(path, cancellationToken);
+
+        if (normalize)
+        {
+            clip = AudioProcessing.Process(clip, new AudioEditOptions { Normalize = true }).Clip;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        return SaveMp3(clip, path);
+    }
+
+    /// <summary>
+    /// Converts a video into MP4 that fits the SIGame size limit.
+    /// </summary>
+    public static string ConvertVideo(string path, CancellationToken cancellationToken)
+    {
+        var output = CreateOutputPath(path, ".mp4");
+        var maxBytes = Quality.FileSizeMb[CollectionNames.VideoStorageName] * 1024L * 1024L;
+
+        try
+        {
+            MediaFoundationCodec.TranscodeToMp4(path, output, maxBytes, cancellationToken);
+        }
+        catch
+        {
+            TryDelete(output);
+            throw;
+        }
+
+        return output;
+    }
 
     /// <summary>
     /// Brings a sound to the common loudness. Returns null when it is already fine or is silent.

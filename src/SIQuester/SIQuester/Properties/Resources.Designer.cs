@@ -2027,6 +2027,24 @@ namespace SIQuester.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Could not convert "{0}" to {1}: {2}.
+        /// </summary>
+        public static string MediaConvertError {
+            get {
+                return ResourceManager.GetString("MediaConvertError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Converting "{0}" to {1}….
+        /// </summary>
+        public static string MediaConverting {
+            get {
+                return ResourceManager.GetString("MediaConverting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The file has no audio track.
         /// </summary>
         public static string MediaNoAudioTrack {

@@ -762,6 +762,12 @@
   <data name="MakeRight" xml:space="preserve">
     <value>Задать как правильный ответ</value>
   </data>
+  <data name="MediaConvertError" xml:space="preserve">
+    <value>Не удалось перевести «{0}» в {1}: {2}</value>
+  </data>
+  <data name="MediaConverting" xml:space="preserve">
+    <value>Перевожу «{0}» в {1}…</value>
+  </data>
   <data name="MediaNoAudioTrack" xml:space="preserve">
     <value>В файле нет звуковой дорожки</value>
   </data>

@@ -759,8 +759,9 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
     /// </summary>
     /// <param name="file">File path.</param>
     /// <param name="name">Name in the package (by default — the file name).</param>
-    /// <param name="process">The user adds the file: bring a sound to the common loudness (the name may get the .mp3
-    /// extension, so callers that keep their own reference to the name must leave it off).</param>
+    /// <param name="process">The user adds the file: convert sound and video SIGame doesn't play into MP3 / MP4 and bring
+    /// a sound to the common loudness (the name may get another extension, so callers that keep their own reference
+    /// to the name must leave it off).</param>
     public MediaItemViewModel AddFile(string file, string? name = null, bool process = false)
     {
         if (process && File.Exists(file))
@@ -769,7 +770,7 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
 
             if (processed != file)
             {
-                // The format may change (e.g. OPUS → MP3): keep the given name but with the new extension
+                // The format may change (e.g. WAV → MP3): keep the given name but with the new extension
                 name = Path.ChangeExtension(name ?? Path.GetFileName(file), Path.GetExtension(processed));
                 file = processed;
             }
@@ -805,11 +806,18 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
     }
 
     /// <summary>
-    /// Brings an added sound to the common loudness when the setting is on.
+    /// Sound and video in formats SIGame doesn't play (WAV, M4A, OGG, WebM, MOV…) are converted to MP3 / MP4;
+    /// sounds are brought to the common loudness when the setting is on.
     /// </summary>
     /// <returns>The file to add: the original one or a processed copy.</returns>
     private string ProcessAddedFile(string file)
     {
+        if ((_name == CollectionNames.AudioStorageName || _name == CollectionNames.VideoStorageName)
+            && !Quality.FileExtensions[_name].Contains(Path.GetExtension(file).ToLowerInvariant()))
+        {
+            return PlatformManager.Instance.ConvertMedia(file, _name) ?? file;
+        }
+
         if (_name == CollectionNames.AudioStorageName && AppSettings.Default.NormalizeAudioOnAdd)
         {
             return PlatformManager.Instance.NormalizeAudio(file) ?? file;

@@ -90,6 +90,14 @@ public abstract class PlatformManager
     public abstract string CompressImage(string imageUri);
 
     /// <summary>
+    /// Converts a sound or video SIGame can't play (WAV, M4A, OGG, WebM, MOV…) into MP3 / MP4 with the codecs built into the system.
+    /// </summary>
+    /// <param name="filePath">Source file.</param>
+    /// <param name="collectionName">Media collection (Audio or Video).</param>
+    /// <returns>Converted copy, or null when conversion is not supported here or was cancelled.</returns>
+    public virtual string? ConvertMedia(string filePath, string collectionName) => null;
+
+    /// <summary>
     /// Brings a sound to the common loudness (see <see cref="Helpers.AudioProcessing.DefaultTargetLufs" />).
     /// </summary>
     /// <returns>Processed MP3 copy, or null when the sound is fine as is or can't be processed.</returns>
