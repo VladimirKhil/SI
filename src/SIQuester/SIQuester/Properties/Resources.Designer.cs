@@ -421,6 +421,159 @@ namespace SIQuester.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Trim and even out loudness….
+        /// </summary>
+        public static string AudioEditCommand {
+            get {
+                return ResourceManager.GetString("AudioEditCommand", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to End.
+        /// </summary>
+        public static string AudioEditEnd {
+            get {
+                return ResourceManager.GetString("AudioEditEnd", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not process the sound: {0}.
+        /// </summary>
+        public static string AudioEditError {
+            get {
+                return ResourceManager.GetString("AudioEditError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fade in (0.5 s).
+        /// </summary>
+        public static string AudioEditFadeIn {
+            get {
+                return ResourceManager.GetString("AudioEditFadeIn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Fade out (1.5 s).
+        /// </summary>
+        public static string AudioEditFadeOut {
+            get {
+                return ResourceManager.GetString("AudioEditFadeOut", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select a fragment on the waveform with the mouse or type the time. Double-click selects the whole[rest of string was truncated].
+        /// </summary>
+        public static string AudioEditHint {
+            get {
+                return ResourceManager.GetString("AudioEditHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Length.
+        /// </summary>
+        public static string AudioEditLength {
+            get {
+                return ResourceManager.GetString("AudioEditLength", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Listen.
+        /// </summary>
+        public static string AudioEditListen {
+            get {
+                return ResourceManager.GetString("AudioEditListen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reading the sound….
+        /// </summary>
+        public static string AudioEditLoading {
+            get {
+                return ResourceManager.GetString("AudioEditLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loudness now: {0:0.0} LUFS, will be: {1:0.0} LUFS ({2:+0.0;−0.0;0} dB).
+        /// </summary>
+        public static string AudioEditLoudness {
+            get {
+                return ResourceManager.GetString("AudioEditLoudness", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Even out loudness (−16 LUFS, like other sounds of the package).
+        /// </summary>
+        public static string AudioEditNormalize {
+            get {
+                return ResourceManager.GetString("AudioEditNormalize", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving as MP3….
+        /// </summary>
+        public static string AudioEditSaving {
+            get {
+                return ResourceManager.GetString("AudioEditSaving", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The sound is too quiet to measure its loudness.
+        /// </summary>
+        public static string AudioEditSilence {
+            get {
+                return ResourceManager.GetString("AudioEditSilence", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Start.
+        /// </summary>
+        public static string AudioEditStart {
+            get {
+                return ResourceManager.GetString("AudioEditStart", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stop.
+        /// </summary>
+        public static string AudioEditStop {
+            get {
+                return ResourceManager.GetString("AudioEditStop", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Trim and even out loudness.
+        /// </summary>
+        public static string AudioEditTitle {
+            get {
+                return ResourceManager.GetString("AudioEditTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The fragment is too short.
+        /// </summary>
+        public static string AudioEditTooShort {
+            get {
+                return ResourceManager.GetString("AudioEditTooShort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Author.
         /// </summary>
         public static string Author {
@@ -1874,6 +2027,42 @@ namespace SIQuester.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Could not convert "{0}" to {1}: {2}.
+        /// </summary>
+        public static string MediaConvertError {
+            get {
+                return ResourceManager.GetString("MediaConvertError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Converting "{0}" to {1}….
+        /// </summary>
+        public static string MediaConverting {
+            get {
+                return ResourceManager.GetString("MediaConverting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The file has no audio track.
+        /// </summary>
+        public static string MediaNoAudioTrack {
+            get {
+                return ResourceManager.GetString("MediaNoAudioTrack", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Evening out the loudness of "{0}"….
+        /// </summary>
+        public static string MediaNormalizing {
+            get {
+                return ResourceManager.GetString("MediaNormalizing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Media playback error: {0}.
         /// </summary>
         public static string MediaPlaybackError {
@@ -2005,6 +2194,15 @@ namespace SIQuester.Properties {
         public static string NonStandardPackageParameters {
             get {
                 return ResourceManager.GetString("NonStandardPackageParameters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Even out the loudness of added sounds (so that tracks are not alternately quiet and loud).
+        /// </summary>
+        public static string NormalizeAudioOnAdd {
+            get {
+                return ResourceManager.GetString("NormalizeAudioOnAdd", resourceCulture);
             }
         }
         

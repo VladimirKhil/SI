@@ -4,11 +4,14 @@ using Notions;
 using SIPackages;
 using SIPackages.Core;
 using SIPackages.Models;
+using SIQuester.Helpers.MediaFoundation;
 using SIQuester.Model;
 using SIQuester.Properties;
 using SIQuester.View;
+using SIQuester.View.Dialogs;
 using SIQuester.ViewModel;
 using SIQuester.ViewModel.Contracts;
+using SIQuester.ViewModel.Helpers;
 using SIQuester.ViewModel.Model;
 using SIQuester.ViewModel.PlatformSpecific;
 using System.Diagnostics;
@@ -153,8 +156,11 @@ internal sealed class DesktopManager : PlatformManager, IPlatformService, IDispo
             _ => throw new ArgumentException($"Invalid category {mediaCategory}", nameof(mediaCategory))
         };
 
+        // Other sound and video formats are converted to MP3 / MP4 when added
+        var convertible = MediaConversion.ConvertibleExtensions.TryGetValue(mediaCategory, out var other) ? other : Array.Empty<string>();
+
         var extensionsList = string.Join(", ", extensions.Select(ext => $"*{ext}"));
-        var filterPattern = string.Join(";", extensions.Select(ext => $"*{ext}"));
+        var filterPattern = string.Join(";", extensions.Concat(convertible).Select(ext => $"*{ext}"));
 
         return $"{resourceName} ({extensionsList})|{filterPattern}";
     }
@@ -1032,6 +1038,56 @@ internal sealed class DesktopManager : PlatformManager, IPlatformService, IDispo
     public override void CopyInfo(object info) => Clipboard.SetText(JsonSerializer.Serialize(info));
 
     public override Dictionary<string, JsonElement>? PasteInfo() => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(Clipboard.GetText());
+
+    public override string? ConvertMedia(string filePath, string collectionName)
+    {
+        var isAudio = collectionName == CollectionNames.AudioStorageName;
+
+        if (!isAudio && collectionName != CollectionNames.VideoStorageName)
+        {
+            return null;
+        }
+
+        var format = isAudio ? "MP3" : "MP4";
+        var fileName = Path.GetFileName(filePath);
+
+        try
+        {
+            return ProgressRunner.Run(
+                string.Format(Resources.MediaConverting, fileName, format),
+                token => isAudio
+                    ? MediaProcessing.ConvertAudio(filePath, AppSettings.Default.NormalizeAudioOnAdd, token)
+                    : MediaProcessing.ConvertVideo(filePath, token));
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception exc)
+        {
+            throw new InvalidOperationException(string.Format(Resources.MediaConvertError, fileName, format, exc.Message), exc);
+        }
+    }
+
+    public override string? NormalizeAudio(string filePath)
+    {
+        try
+        {
+            return ProgressRunner.Run(
+                string.Format(Resources.MediaNormalizing, Path.GetFileName(filePath)),
+                token => MediaProcessing.Normalize(filePath, token));
+        }
+        catch
+        {
+            return null; // keep the original sound if it can't be processed for any reason
+        }
+    }
+
+    public override string? EditAudio(string filePath, string title)
+    {
+        var view = new AudioEditorView(filePath, title) { Owner = Application.Current.MainWindow };
+        return view.ShowDialog() == true ? view.ResultPath : null;
+    }
 
     public override string CompressImage(string imageUri)
     {
