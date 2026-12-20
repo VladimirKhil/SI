@@ -468,6 +468,25 @@ public sealed class AppSettings : INotifyPropertyChanged
         }
     }
 
+    private bool _normalizeAudioOnAdd = true;
+
+    /// <summary>
+    /// Bring added sounds to the same loudness (-16 LUFS) so that the tracks of a package are not alternately quiet and loud.
+    /// </summary>
+    [DefaultValue(true)]
+    public bool NormalizeAudioOnAdd
+    {
+        get => _normalizeAudioOnAdd;
+        set
+        {
+            if (_normalizeAudioOnAdd != value)
+            {
+                _normalizeAudioOnAdd = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
     private bool _setRightAnswerFromFileName = false;
 
     /// <summary>
@@ -736,6 +755,7 @@ public sealed class AppSettings : INotifyPropertyChanged
         FlatLayoutMode = defaultSettings.FlatLayoutMode;
         SelectOptionCount = DefaultSelectOptionCount;
         CheckFileSize = defaultSettings.CheckFileSize;
+        NormalizeAudioOnAdd = defaultSettings.NormalizeAudioOnAdd;
         SetRightAnswerFromFileName = defaultSettings.SetRightAnswerFromFileName;
         AskToSetTagsOnSave = defaultSettings.AskToSetTagsOnSave;
         UseImageDuration = defaultSettings.UseImageDuration;

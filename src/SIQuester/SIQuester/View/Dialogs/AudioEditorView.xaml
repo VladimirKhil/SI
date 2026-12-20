@@ -1,0 +1,82 @@
+﻿<Window
+    x:Class="SIQuester.View.Dialogs.AudioEditorView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="clr-namespace:SIQuester"
+    xmlns:lp="clr-namespace:SIQuester.Properties"
+    Width="820"
+    Height="440"
+    MinWidth="560"
+    MinHeight="380"
+    WindowStartupLocation="CenterOwner"
+    ResizeMode="CanResize"
+    ShowInTaskbar="False"
+    Title="{x:Static lp:Resources.AudioEditTitle}">
+    <Window.Resources>
+        <Style x:Key="TimeBox" TargetType="TextBox">
+            <Setter Property="Width" Value="90" />
+            <Setter Property="Padding" Value="4,3" />
+            <Setter Property="Margin" Value="6,0,18,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="DialogButton" TargetType="Button">
+            <Setter Property="MinWidth" Value="100" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="{x:Static lp:Resources.AudioEditHint}" Foreground="Gray" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+        <Border Grid.Row="1" CornerRadius="6" BorderThickness="1" BorderBrush="LightGray" ClipToBounds="True">
+            <Grid>
+                <l:WaveformView x:Name="Waveform" MinHeight="120" />
+                <StackPanel x:Name="LoadingPanel" VerticalAlignment="Center" HorizontalAlignment="Center">
+                    <TextBlock x:Name="LoadingText" Text="{x:Static lp:Resources.AudioEditLoading}" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                    <ProgressBar IsIndeterminate="True" Width="220" Height="6" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,12,0,0">
+            <TextBlock Text="{x:Static lp:Resources.AudioEditStart}" VerticalAlignment="Center" />
+            <TextBox x:Name="StartBox" Style="{StaticResource TimeBox}" LostFocus="TimeBox_Commit" KeyDown="TimeBox_KeyDown" />
+            <TextBlock Text="{x:Static lp:Resources.AudioEditEnd}" VerticalAlignment="Center" />
+            <TextBox x:Name="EndBox" Style="{StaticResource TimeBox}" LostFocus="TimeBox_Commit" KeyDown="TimeBox_KeyDown" />
+            <TextBlock Text="{x:Static lp:Resources.AudioEditLength}" VerticalAlignment="Center" />
+            <TextBlock x:Name="LengthText" VerticalAlignment="Center" Margin="6,0,0,0" FontWeight="SemiBold" />
+        </StackPanel>
+
+        <WrapPanel Grid.Row="3" Margin="0,12,0,0">
+            <CheckBox x:Name="NormalizeBox" IsChecked="True" Content="{x:Static lp:Resources.AudioEditNormalize}" Margin="0,0,18,4" Checked="Options_Changed" Unchecked="Options_Changed" />
+            <CheckBox x:Name="FadeInBox" Content="{x:Static lp:Resources.AudioEditFadeIn}" Margin="0,0,18,4" />
+            <CheckBox x:Name="FadeOutBox" Content="{x:Static lp:Resources.AudioEditFadeOut}" Margin="0,0,0,4" />
+        </WrapPanel>
+
+        <TextBlock Grid.Row="4" x:Name="LoudnessText" Foreground="Gray" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+        <DockPanel Grid.Row="5" Margin="0,16,0,0" LastChildFill="False">
+            <Button x:Name="ListenButton" DockPanel.Dock="Left" Style="{StaticResource DialogButton}" Margin="0" Click="Listen_Click" IsEnabled="False">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="ListenGlyph" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE768;" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock x:Name="ListenText" Text="{x:Static lp:Resources.AudioEditListen}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+
+            <Button DockPanel.Dock="Right" Style="{StaticResource DialogButton}" Content="{x:Static lp:Resources.Cancel}" IsCancel="True" />
+            <Button x:Name="SaveButton" DockPanel.Dock="Right" Style="{StaticResource DialogButton}" Content="{x:Static lp:Resources.Save}" IsDefault="True" Click="Save_Click" IsEnabled="False" />
+        </DockPanel>
+    </Grid>
+</Window>

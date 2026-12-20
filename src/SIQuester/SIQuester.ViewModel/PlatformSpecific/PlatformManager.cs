@@ -89,6 +89,20 @@ public abstract class PlatformManager
 
     public abstract string CompressImage(string imageUri);
 
+    /// <summary>
+    /// Brings a sound to the common loudness (see <see cref="Helpers.AudioProcessing.DefaultTargetLufs" />).
+    /// </summary>
+    /// <returns>Processed MP3 copy, or null when the sound is fine as is or can't be processed.</returns>
+    public virtual string? NormalizeAudio(string filePath) => null;
+
+    /// <summary>
+    /// Shows the window to cut a fragment of a sound and even out its loudness.
+    /// </summary>
+    /// <param name="filePath">Sound file.</param>
+    /// <param name="title">File name for the window title.</param>
+    /// <returns>Processed MP3 file, or null if the user cancelled.</returns>
+    public virtual string? EditAudio(string filePath, string title) => null;
+
     public abstract void CopyInfo(object info);
 
     public abstract Dictionary<string, JsonElement>? PasteInfo();

@@ -4,9 +4,11 @@ using Notions;
 using SIPackages;
 using SIPackages.Core;
 using SIPackages.Models;
+using SIQuester.Helpers.MediaFoundation;
 using SIQuester.Model;
 using SIQuester.Properties;
 using SIQuester.View;
+using SIQuester.View.Dialogs;
 using SIQuester.ViewModel;
 using SIQuester.ViewModel.Contracts;
 using SIQuester.ViewModel.Model;
@@ -1032,6 +1034,26 @@ internal sealed class DesktopManager : PlatformManager, IPlatformService, IDispo
     public override void CopyInfo(object info) => Clipboard.SetText(JsonSerializer.Serialize(info));
 
     public override Dictionary<string, JsonElement>? PasteInfo() => JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(Clipboard.GetText());
+
+    public override string? NormalizeAudio(string filePath)
+    {
+        try
+        {
+            return ProgressRunner.Run(
+                string.Format(Resources.MediaNormalizing, Path.GetFileName(filePath)),
+                token => MediaProcessing.Normalize(filePath, token));
+        }
+        catch
+        {
+            return null; // keep the original sound if it can't be processed for any reason
+        }
+    }
+
+    public override string? EditAudio(string filePath, string title)
+    {
+        var view = new AudioEditorView(filePath, title) { Owner = Application.Current.MainWindow };
+        return view.ShowDialog() == true ? view.ResultPath : null;
+    }
 
     public override string CompressImage(string imageUri)
     {
