@@ -1,0 +1,61 @@
+name: SImulator release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing SImulator release tag (for example, simulator-v3.5.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Validate tag
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:TAG -cnotmatch '^simulator-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw "Expected a tag like simulator-v3.5.0"
+          }
+          if ([long]$Matches[1] -gt 65535 -or [long]$Matches[2] -gt 65535 -or [long]$Matches[3] -gt 65535) {
+            throw "Version exceeds ClickOnce limits"
+          }
+          "value=$($env:TAG.Substring(11))" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: microsoft/setup-msbuild@v2
+      - name: Publish ClickOnce
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          $publishDir = "$env:RUNNER_TEMP/clickonce/"
+          msbuild src/SImulator/SImulator/SImulator.csproj -restore -t:Publish -p:Configuration=Release -p:PublishProfile=ClickOnceX86Profile "-p:Version=$env:VERSION" "-p:ApplicationVersion=$env:VERSION.0" -p:ApplicationRevision=0 "-p:PublishDir=$publishDir" "-p:PublishUrl=$publishDir"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($file in @('SImulator.application', 'setup.exe', 'index.htm', 'Application Files')) {
+            if (-not (Test-Path (Join-Path $publishDir $file))) { throw "Missing ClickOnce output: $file" }
+          }
+          Compress-Archive -Path "$publishDir*" -DestinationPath SImulator.zip
+      - name: Upload release asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload $env:TAG SImulator.zip --clobber

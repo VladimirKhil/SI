@@ -1,0 +1,65 @@
+name: SIGame release
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing SIGame release tag (for example, sigame-v7.13.12)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Validate tag
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:TAG -cnotmatch '^sigame-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw "Expected a tag like sigame-v7.13.12"
+          }
+          if ([long]$Matches[1] -gt 255 -or [long]$Matches[2] -gt 255 -or [long]$Matches[3] -gt 65535) {
+            throw "Version exceeds Windows Installer limits"
+          }
+          "value=$($env:TAG.Substring(8))" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish and build installers
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          foreach ($platform in @('x86', 'x64')) {
+            dotnet publish src/SIGame/SIGame/SIGame.csproj -c Release -r win-$platform --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true "-p:Version=$env:VERSION"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            dotnet build deploy/SIGame.Setup/SIGame.Setup.wixproj -c Release "-p:Platform=$platform" "-p:OutputPath=../../bin/.Release/SIGame.Setup/$platform" -p:BuildProjectReferences=false "-p:MsiProductVersion=$env:VERSION" "-p:SolutionDir=$env:GITHUB_WORKSPACE/"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          dotnet build deploy/SIGame.Bootstrapper/SIGame.Bootstrapper.wixproj -c Release -p:OutputPath=../../bin/.Release/SIGame.Bootstrapper -p:BuildProjectReferences=false "-p:MsiProductVersion=$env:VERSION" "-p:SolutionDir=$env:GITHUB_WORKSPACE/" -t:Rebuild
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload $env:TAG `
+            bin/.Release/SIGame.Setup/x86/ru-ru/SIGame.x86.msi `
+            bin/.Release/SIGame.Setup/x64/ru-ru/SIGame.x64.msi `
+            bin/.Release/SIGame.Bootstrapper/SIGame.Setup.exe --clobber

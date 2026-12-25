@@ -14,6 +14,20 @@ Desktop applications and shared libraries for the SI family of projects:
 - **Visual Studio 2026** is required to publish the SImulator ClickOnce application.
 - **WiX Toolset** is required to build app installers.
 
+## Releases
+
+Publishing a release with a tag `sigame-vX.Y.Z`, `siquester-vX.Y.Z`, or
+`simulator-vX.Y.Z` builds the tagged source and uploads the product's assets to
+that release. SIGame and SIQuester include x86 and x64 MSIs and a setup
+bootstrapper. SImulator includes a ZIP of its x86 ClickOnce deployment; its
+contents must also be deployed to the web location configured in the publish
+profile for ClickOnce installation and updates.
+
+The product workflows can also be run manually with an existing release tag.
+Rerunning a workflow replaces assets with the same names. Assets are uploaded
+after publication, so they will not be available immediately when a release is
+published.
+
 ## Start here
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) — repository-wide map, entry points, and common workflows

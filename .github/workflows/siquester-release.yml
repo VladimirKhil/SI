@@ -1,35 +1,65 @@
 name: SIQuester release
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Version'
+      tag:
+        description: Existing SIQuester release tag (for example, siquester-v6.10.0)
         required: true
-        default: '1.0.0'
+        type: string
+
+permissions:
+  contents: write
 
 jobs:
   build:
-
-    runs-on: windows-latest
-
+    runs-on: windows-2025-vs2026
     steps:
-    - uses: actions/checkout@v3
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v2
-      with:
-        dotnet-version: 7.0.x
-    - name: Add msbuild to PATH
-      uses: microsoft/setup-msbuild@v1.1
-    - name: Restore dependencies
-      run: dotnet restore SIQuester.sln
-    - name: Publish x86
-      run: dotnet publish --no-restore src\SIQuester\SIQuester\SIQuester.csproj -c Release -p:PublishSingleFile=true -r win-x86 --self-contained true -p:EnableCompressionInSingleFile=true /property:Version=${{ github.event.inputs.version }}
-    - name: Publish x64
-      run: dotnet publish --no-restore src\SIQuester\SIQuester\SIQuester.csproj -c Release -p:PublishSingleFile=true -r win-x64 --self-contained true -p:EnableCompressionInSingleFile=true /property:Version=${{ github.event.inputs.version }}
-    - name: Build MSI x86
-      run: msbuild deploy\SIQuester.Setup\SIQuester.Setup.wixproj /p:Configuration=Release /p:Platform=x86 /p:OutputPath=../../bin/.Release/SIQuester.Setup/x86 /p:BuildProjectReferences=false /p:MsiProductVersion=${{ github.event.inputs.version }}
-    - name: Build MSI x64
-      run: msbuild deploy\SIQuester.Setup\SIQuester.Setup.wixproj /p:Configuration=Release /p:Platform=x64 /p:OutputPath=../../bin/.Release/SIQuester.Setup/x64 /p:BuildProjectReferences=false /p:MsiProductVersion=${{ github.event.inputs.version }}
-    - name: Build Setup
-      run: msbuild deploy\SIQuester.Bootstrapper\SIQuester.Bootstrapper.wixproj /p:Configuration=Release /p:OutputPath=../../bin/.Release/SIQuester.Bootstrapper /p:BuildProjectReferences=false /p:MsiProductVersion=${{ github.event.inputs.version }}
+      - name: Validate tag
+        id: version
+        shell: pwsh
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:TAG -cnotmatch '^siquester-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$') {
+            throw "Expected a tag like siquester-v6.10.0"
+          }
+          if ([long]$Matches[1] -gt 255 -or [long]$Matches[2] -gt 255 -or [long]$Matches[3] -gt 65535) {
+            throw "Version exceeds Windows Installer limits"
+          }
+          "value=$($env:TAG.Substring(11))" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish and build installers
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          foreach ($platform in @('x86', 'x64')) {
+            dotnet publish src/SIQuester/SIQuester/SIQuester.csproj -c Release -r win-$platform --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true "-p:Version=$env:VERSION"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            dotnet build deploy/SIQuester.Setup/SIQuester.Setup.wixproj -c Release "-p:Platform=$platform" "-p:OutputPath=../../bin/.Release/SIQuester.Setup/$platform" -p:BuildProjectReferences=false "-p:MsiProductVersion=$env:VERSION" "-p:SolutionDir=$env:GITHUB_WORKSPACE/"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          dotnet build deploy/SIQuester.Bootstrapper/SIQuester.Bootstrapper.wixproj -c Release -p:OutputPath=../../bin/.Release/SIQuester.Bootstrapper -p:BuildProjectReferences=false "-p:MsiProductVersion=$env:VERSION" "-p:SolutionDir=$env:GITHUB_WORKSPACE/" -t:Rebuild
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Upload release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release upload $env:TAG `
+            bin/.Release/SIQuester.Setup/x86/ru-ru/SIQuester.x86.msi `
+            bin/.Release/SIQuester.Setup/x64/ru-ru/SIQuester.x64.msi `
+            bin/.Release/SIQuester.Bootstrapper/SIQuester.Setup.exe --clobber

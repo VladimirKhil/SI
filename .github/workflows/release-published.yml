@@ -1,0 +1,25 @@
+name: Build published release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  sigame:
+    if: startsWith(github.event.release.tag_name, 'sigame-v')
+    uses: ./.github/workflows/sigame-release.yml
+    with:
+      tag: ${{ github.event.release.tag_name }}
+  siquester:
+    if: startsWith(github.event.release.tag_name, 'siquester-v')
+    uses: ./.github/workflows/siquester-release.yml
+    with:
+      tag: ${{ github.event.release.tag_name }}
+  simulator:
+    if: startsWith(github.event.release.tag_name, 'simulator-v')
+    uses: ./.github/workflows/simulator-release.yml
+    with:
+      tag: ${{ github.event.release.tag_name }}
