@@ -385,6 +385,15 @@ namespace SIQuester.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Draw a frame around items joined to play together.
+        /// </summary>
+        public static string ShowJoinFrames {
+            get {
+                return ResourceManager.GetString("ShowJoinFrames", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Ask to set tags on save (if they are missing).
         /// </summary>
         public static string AskToSetTagsOnSave {

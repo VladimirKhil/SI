@@ -219,6 +219,9 @@
   <data name="AppWillBeClosed" xml:space="preserve">
     <value>The program will be closed. If this error occurs again, contact the developer</value>
   </data>
+  <data name="ShowJoinFrames" xml:space="preserve">
+    <value>Draw a frame around items joined to play together</value>
+  </data>
   <data name="AskToSetTagsOnSave" xml:space="preserve">
     <value>Ask to set tags on save (if they are missing)</value>
   </data>
