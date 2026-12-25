@@ -67,7 +67,7 @@ internal sealed class YamlSerializer
             return _typeInspector.GetProperties(type, container);
         }
 
-        public IPropertyDescriptor GetProperty(Type type, object? container, string name, [MaybeNullWhen(true)] bool ignoreUnmatched)
+        public IPropertyDescriptor GetProperty(Type type, object? container, string name, [MaybeNullWhen(true)] bool ignoreUnmatched, bool caseInsensitivePropertyMatching)
         {
             if (type == typeof(Package) && name == nameof(Package.Rounds).ToLowerInvariant())
             {
@@ -95,11 +95,11 @@ internal sealed class YamlSerializer
             }
             else if (type == typeof(Question) && name == nameof(Question.Parameters).ToLowerInvariant())
             {
-                return new StepParametersPropertyDesriptor();
+                return new StepParametersPropertyDesriptor(name);
             }
             else if (type.IsSubclassOf(typeof(InfoOwner)) && name == nameof(InfoOwner.Info).ToLowerInvariant())
             {
-                return new InfoPropertyDesriptor();
+                return new InfoPropertyDesriptor(name);
             }
             else if (type == typeof(Info) && name == nameof(Info.Authors).ToLowerInvariant())
             {
@@ -111,7 +111,7 @@ internal sealed class YamlSerializer
             }
             else if (type == typeof(Info) && name == nameof(Info.Comments).ToLowerInvariant())
             {
-                return new CommentsPropertyDesriptor();
+                return new CommentsPropertyDesriptor(name);
             }
             else if (type == typeof(Script) && name == nameof(Script.Steps).ToLowerInvariant())
             {
@@ -119,18 +119,32 @@ internal sealed class YamlSerializer
             }
             else if (type == typeof(Step) && name == nameof(Step.Parameters).ToLowerInvariant())
             {
-                return new ParametersPropertyDesriptor();
+                return new ParametersPropertyDesriptor(name);
             }
 
-            return _typeInspector.GetProperty(type, container, name, ignoreUnmatched);
+            return _typeInspector.GetProperty(type, container, name, ignoreUnmatched, caseInsensitivePropertyMatching);
         }
+
+        public string GetEnumName(Type enumType, string name) => _typeInspector.GetEnumName(enumType, name);
+
+        public string GetEnumValue(object enumValue) => _typeInspector.GetEnumValue(enumValue);
+
+        public bool HasParseMethod(Type type) => _typeInspector.HasParseMethod(type);
+
+        public object? Parse(string value, Type expectedType) => _typeInspector.Parse(value, expectedType);
     }
 
     private abstract class CustomPropertyDesriptor : IPropertyDescriptor
     {
         private readonly Type _type;
 
-        public string Name => throw new NotImplementedException();
+        public string Name { get; }
+
+        public bool AllowNulls => true;
+
+        public bool Required => false;
+
+        public Type? ConverterType => null;
 
         public bool CanWrite => throw new NotImplementedException();
 
@@ -142,9 +156,10 @@ internal sealed class YamlSerializer
 
         public ScalarStyle ScalarStyle { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
-        public CustomPropertyDesriptor(Type type)
+        public CustomPropertyDesriptor(Type type, string name)
         {
             _type = type;
+            Name = name;
         }
 
         public T GetCustomAttribute<T>() where T : Attribute
@@ -164,7 +179,7 @@ internal sealed class YamlSerializer
     {
         private readonly string _propertyName;
 
-        public CollectionPropertyDesriptor(string propertyName, Type type) : base(type) 
+        public CollectionPropertyDesriptor(string propertyName, Type type) : base(type, propertyName)
         {
             _propertyName = propertyName;
         }
@@ -199,7 +214,7 @@ internal sealed class YamlSerializer
 
     private sealed class StepParametersPropertyDesriptor : CustomPropertyDesriptor
     {
-        public StepParametersPropertyDesriptor() : base(typeof(StepParameters)) { }
+        public StepParametersPropertyDesriptor(string name) : base(typeof(StepParameters), name) { }
 
         public override void Write(object target, object? value)
         {
@@ -219,7 +234,7 @@ internal sealed class YamlSerializer
 
     private sealed class InfoPropertyDesriptor : CustomPropertyDesriptor
     {
-        public InfoPropertyDesriptor() : base(typeof(Info)) { }
+        public InfoPropertyDesriptor(string name) : base(typeof(Info), name) { }
 
         public override void Write(object target, object? value)
         {
@@ -238,7 +253,7 @@ internal sealed class YamlSerializer
 
     private sealed class CommentsPropertyDesriptor : CustomPropertyDesriptor
     {
-        public CommentsPropertyDesriptor() : base(typeof(Comments)) { }
+        public CommentsPropertyDesriptor(string name) : base(typeof(Comments), name) { }
 
         public override void Write(object target, object? value)
         {
@@ -255,7 +270,7 @@ internal sealed class YamlSerializer
 
     private sealed class ParametersPropertyDesriptor : CustomPropertyDesriptor
     {
-        public ParametersPropertyDesriptor() : base(typeof(StepParameters)) { }
+        public ParametersPropertyDesriptor(string name) : base(typeof(StepParameters), name) { }
 
         public override void Write(object target, object? value)
         {
@@ -275,7 +290,7 @@ internal sealed class YamlSerializer
 
     private sealed class RightPropertyDesriptor : CustomPropertyDesriptor
     {
-        public RightPropertyDesriptor() : base(typeof(Answers)) { }
+        public RightPropertyDesriptor() : base(typeof(Answers), nameof(Question.Right)) { }
 
         public override void Write(object target, object? value)
         {
