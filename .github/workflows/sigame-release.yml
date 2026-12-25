@@ -38,8 +38,18 @@ jobs:
         with:
           ref: refs/tags/${{ inputs.tag }}
       - uses: actions/setup-dotnet@v4
+        id: dotnet
         with:
           dotnet-version: 10.0.x
+      - name: Select .NET SDK
+        shell: pwsh
+        env:
+          DOTNET_SDK_VERSION: ${{ steps.dotnet.outputs.dotnet-version }}
+        run: |
+          dotnet new globaljson --sdk-version "$env:DOTNET_SDK_VERSION" --roll-forward latestPatch --force
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish and build installers
         shell: pwsh
         env:

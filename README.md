@@ -18,7 +18,8 @@ Desktop applications and shared libraries for the SI family of projects:
 
 Publishing a release with a tag `sigame-vX.Y.Z`, `siquester-vX.Y.Z`, or
 `simulator-vX.Y.Z` builds the tagged source and uploads the product's assets to
-that release. SIGame and SIQuester include x86 and x64 MSIs and a setup
+that release. The release workflows select the .NET 10 SDK for their builds.
+SIGame and SIQuester include x86 and x64 MSIs and a setup
 bootstrapper. SImulator includes a ZIP of its x86 ClickOnce deployment; its
 contents must also be deployed to the web location configured in the publish
 profile for ClickOnce installation and updates.
