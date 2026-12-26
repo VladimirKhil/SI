@@ -2,6 +2,7 @@
 using SIPackages;
 using SIPackages.Core;
 using SIPackages.Models;
+using SIQuester.Model;
 using SIQuester.ViewModel.Contracts;
 using SIQuester.ViewModel.Helpers;
 using SIQuester.ViewModel.Model;
@@ -134,6 +135,11 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
     public ICommand CompressItem { get; private set; }
 
     /// <summary>
+    /// Opens the window to cut a fragment of a sound and even out its loudness.
+    /// </summary>
+    public SimpleCommand EditAudioItem { get; }
+
+    /// <summary>
     /// Navigates to media item usage.
     /// </summary>
     public ICommand NavigateToUsage { get; }
@@ -225,6 +231,7 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
         AddItem = new SimpleCommand(AddItem_Executed);
         DeleteItem = new SimpleCommand(Delete_Executed);
         CompressItem = new SimpleCommand(CompressItem_Executed) { CanBeExecuted = canCompress };
+        EditAudioItem = new SimpleCommand(EditAudioItem_Executed) { CanBeExecuted = _name == CollectionNames.AudioStorageName };
         NavigateToUsage = new SimpleCommand(NavigateToUsage_Executed);
     }
 
@@ -427,14 +434,7 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
 
     private void CompressItem_Executed(object? arg)
     {
-        if (arg == null)
-        {
-            return;
-        }
-
-        var item = (MediaItemViewModel)arg;
-
-        if (item.MediaSource == null)
+        if (arg is not MediaItemViewModel item || item.MediaSource == null)
         {
             return;
         }
@@ -446,56 +446,128 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
 
             if (newUri != sourceUri)
             {
-                var newItem = CreateItem(item.Name);
-                var currentIndex = Files.IndexOf(item);
-
-                var returnToCurrent = CurrentFile == item;
-
-                PreviewRemove(item);
-                PreviewAdd(newItem, newUri, currentIndex);
-
-                // CreateItem started loading before the file was registered: load again so size and preview are known
-                newItem.ReloadMedia();
-                HasPendingChanges = IsChanged();
-
-                if (returnToCurrent)
-                {
-                    CurrentFile = newItem;
-                }
-
-                OnChanged(new CustomChange(
-                    () =>
-                    {
-                        var returnToCurrent = CurrentFile == newItem;
-
-                        PreviewRemove(newItem);
-                        PreviewAdd(item, sourceUri);
-                        HasPendingChanges = IsChanged();
-
-                        if (returnToCurrent)
-                        {
-                            CurrentFile = item;
-                        }
-                    },
-                    () =>
-                    {
-                        var returnToCurrent = CurrentFile == item;
-
-                        PreviewRemove(item);
-                        PreviewAdd(newItem, newUri);
-                        HasPendingChanges = IsChanged();
-
-                        if (returnToCurrent)
-                        {
-                            CurrentFile = newItem;
-                        }
-                    }));
+                ReplaceItem(item, newUri);
             }
         }
         catch (Exception ex)
         {
             OnError(ex);
         }
+    }
+
+    private void EditAudioItem_Executed(object? arg)
+    {
+        if (arg is MediaItemViewModel item)
+        {
+            EditAudio(item);
+        }
+    }
+
+    /// <summary>
+    /// Shows the trim / loudness window for a sound of this collection and puts the result in place of the original file.
+    /// </summary>
+    /// <returns>The new item, or null if nothing changed.</returns>
+    public MediaItemViewModel? EditAudio(MediaItemViewModel item)
+    {
+        try
+        {
+            var sourceUri = item.MediaSource?.Uri ?? Wrap(item.Name).Uri;
+
+            if (!File.Exists(sourceUri))
+            {
+                return null;
+            }
+
+            var newUri = PlatformManager.Instance.EditAudio(sourceUri, item.Name);
+            return newUri == null ? null : ReplaceItem(item, newUri);
+        }
+        catch (Exception ex)
+        {
+            OnError(ex);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Replaces the file of an item (with undo). If the new file has another extension (e.g. .opus → .mp3),
+    /// the item is renamed and the questions that use it are updated.
+    /// </summary>
+    private MediaItemViewModel ReplaceItem(MediaItemViewModel item, string newUri)
+    {
+        var sourceUri = item.MediaSource?.Uri ?? Wrap(item.Name).Uri;
+        var oldName = item.Name;
+        var newName = oldName;
+        var newExtension = Path.GetExtension(newUri);
+
+        if (!string.Equals(Path.GetExtension(oldName), newExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            newName = FileHelper.GenerateUniqueFileName(
+                Path.ChangeExtension(oldName, newExtension),
+                name => Files.Any(f => f.Model.Name == name));
+        }
+
+        var contentType = CollectionNames.TryGetContentType(_name) ?? _name;
+        var newItem = CreateItem(newName);
+        var currentIndex = Files.IndexOf(item);
+        var returnToCurrent = CurrentFile == item;
+
+        PreviewRemove(item);
+        PreviewAdd(newItem, newUri, currentIndex);
+        newItem.ReloadMedia();
+
+        if (newName != oldName)
+        {
+            _document.RenameContentReference(contentType, oldName, newName);
+        }
+
+        HasPendingChanges = IsChanged();
+
+        if (returnToCurrent)
+        {
+            CurrentFile = newItem;
+        }
+
+        OnChanged(new CustomChange(
+            () =>
+            {
+                var returnToCurrent = CurrentFile == newItem;
+
+                PreviewRemove(newItem);
+                PreviewAdd(item, sourceUri);
+
+                if (newName != oldName)
+                {
+                    _document.RenameContentReference(contentType, newName, oldName);
+                }
+
+                HasPendingChanges = IsChanged();
+
+                if (returnToCurrent)
+                {
+                    CurrentFile = item;
+                }
+            },
+            () =>
+            {
+                var returnToCurrent = CurrentFile == item;
+
+                PreviewRemove(item);
+                PreviewAdd(newItem, newUri);
+
+                if (newName != oldName)
+                {
+                    _document.RenameContentReference(contentType, oldName, newName);
+                }
+
+                HasPendingChanges = IsChanged();
+
+                if (returnToCurrent)
+                {
+                    CurrentFile = newItem;
+                }
+            }));
+
+        return newItem;
     }
 
     private void NavigateToUsage_Executed(object? arg)
@@ -671,7 +743,7 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
         {
             try
             {
-                AddFile(file);
+                AddFile(file, process: true);
             }
             catch (Exception exc)
             {
@@ -682,8 +754,28 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
         HasPendingChanges = IsChanged();
     }
 
-    public MediaItemViewModel AddFile(string file, string? name = null)
+    /// <summary>
+    /// Adds a file to the collection.
+    /// </summary>
+    /// <param name="file">File path.</param>
+    /// <param name="name">Name in the package (by default — the file name).</param>
+    /// <param name="process">The user adds the file: convert sound and video SIGame doesn't play into MP3 / MP4 and bring
+    /// a sound to the common loudness (the name may get another extension, so callers that keep their own reference
+    /// to the name must leave it off).</param>
+    public MediaItemViewModel AddFile(string file, string? name = null, bool process = false)
     {
+        if (process && File.Exists(file))
+        {
+            var processed = ProcessAddedFile(file);
+
+            if (processed != file)
+            {
+                // The format may change (e.g. WAV → MP3): keep the given name but with the new extension
+                name = Path.ChangeExtension(name ?? Path.GetFileName(file), Path.GetExtension(processed));
+                file = processed;
+            }
+        }
+
         if (_document.Package.HasQualityControl)
         {
             ValidateFileExtensionAndSize(file);
@@ -711,6 +803,27 @@ public sealed class MediaStorageViewModel : WorkspaceViewModel
             }));
 
         return item;
+    }
+
+    /// <summary>
+    /// Sound and video in formats SIGame doesn't play (WAV, M4A, OGG, WebM, MOV…) are converted to MP3 / MP4;
+    /// sounds are brought to the common loudness when the setting is on.
+    /// </summary>
+    /// <returns>The file to add: the original one or a processed copy.</returns>
+    private string ProcessAddedFile(string file)
+    {
+        if ((_name == CollectionNames.AudioStorageName || _name == CollectionNames.VideoStorageName)
+            && !Quality.FileExtensions[_name].Contains(Path.GetExtension(file).ToLowerInvariant()))
+        {
+            return PlatformManager.Instance.ConvertMedia(file, _name) ?? file;
+        }
+
+        if (_name == CollectionNames.AudioStorageName && AppSettings.Default.NormalizeAudioOnAdd)
+        {
+            return PlatformManager.Instance.NormalizeAudio(file) ?? file;
+        }
+
+        return file;
     }
 
     private void ValidateFileExtensionAndSize(string fileName)

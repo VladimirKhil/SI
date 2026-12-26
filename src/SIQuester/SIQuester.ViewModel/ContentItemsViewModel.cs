@@ -3,6 +3,7 @@ using SIPackages.Core;
 using SIPackages.Models;
 using SIQuester.Model;
 using SIQuester.ViewModel.Contracts;
+using SIQuester.ViewModel.Helpers;
 using SIQuester.ViewModel.PlatformSpecific;
 using SIQuester.ViewModel.Properties;
 using System.Collections.Specialized;
@@ -430,15 +431,12 @@ public sealed class ContentItemsViewModel : ItemsViewModel<ContentItemViewModel>
 
     public void TryImportMedia(string filePath)
     {
-        var fileExtension = Path.GetExtension(filePath).ToLowerInvariant();
+        // WAV, M4A, MOV… are accepted too: they are converted to MP3 / MP4 when added
+        var mediaType = MediaConversion.TryGetCollectionName(Path.GetExtension(filePath));
 
-        foreach (var item in Quality.FileExtensions)
+        if (mediaType != null)
         {
-            if (item.Value.Contains(fileExtension))
-            {
-                TryImportMedia(filePath, item.Key);
-                break;
-            }
+            TryImportMedia(filePath, mediaType);
         }
     }
 
@@ -456,7 +454,7 @@ public sealed class ContentItemsViewModel : ItemsViewModel<ContentItemViewModel>
             var document = OwnerDocument ?? throw new InvalidOperationException("document is undefined");
 
             var collection = document.GetCollection(mediaType);
-            var item = collection.AddFile(filePath);
+            var item = collection.AddFile(filePath, process: true);
 
             if (Count > 0 && string.IsNullOrWhiteSpace(this[^1].Model.Value))
             {
