@@ -28,7 +28,14 @@ public sealed class Game : MessageHandler
     private const string VideoAvatarUri = "https://vdo.ninja/";
     private const int MediaFinalizationTime = 30;
 
-    public event Action<Game, bool, bool>? PersonsChanged;
+    /// <summary>
+    /// Informs about showman and players changes (viewers changes are not reported).
+    /// Raised asynchronously outside of the game lock, sequentially and in order of changes.
+    /// </summary>
+    public event Action<Game, PersonsChange>? PersonsChanged;
+
+    private readonly Queue<PersonsChange> _personsChanges = new();
+    private bool _isRaisingPersonsChanged;
 
     /// <summary>
     /// Informs the hosting environment that a person with provided name should be disconnected.
@@ -927,13 +934,15 @@ public sealed class Game : MessageHandler
             return;
         }
 
+        var oldName = account.Name;
+
         if (!SetHumanPerson(isPlayer, account, viewer.Name, index))
         {
             return;
         }
 
         _actions.ConfigSet(args[1], index.ToString(), viewer.Name, viewer.IsMale);
-        OnPersonsChanged();
+        OnPersonsChanged(PersonsChangeKind.Joined, CreatePlaceChange(isPlayer, index, oldName));
     }
 
     private void OnMark(string[] args)
@@ -1695,11 +1704,15 @@ public sealed class Game : MessageHandler
 
         _state.BeginUpdatePersons($"Disconnected {account.Name}");
 
+        var oldName = account.Name;
+        var isViewer = false;
+
         try
         {
             account.IsConnected = false;
+            isViewer = _state.Viewers.Remove(account);
 
-            if (!_state.Viewers.Remove(account))
+            if (!isViewer)
             {
                 var isBefore = _state.Stage == GameStage.Before;
 
@@ -1718,6 +1731,14 @@ public sealed class Game : MessageHandler
         finally
         {
             _state.EndUpdatePersons();
+        }
+
+        if (!isViewer)
+        {
+            var isPlayer = !ReferenceEquals(account, _state.ShowMan);
+            var index = isPlayer ? _state.Players.FindIndex(p => ReferenceEquals(p, account)) : -1;
+
+            OnPersonsChanged(PersonsChangeKind.Disconnected, CreatePlaceChange(isPlayer, index, oldName), withError);
         }
 
         if (_state.HiddenPersons && _state.Players.Contains(account))
@@ -1748,7 +1769,6 @@ public sealed class Game : MessageHandler
             }
         }
 
-        OnPersonsChanged(false, withError);
     }
 
     [Obsolete]
@@ -2760,7 +2780,10 @@ public sealed class Game : MessageHandler
         AppendAccountExt(newAccount, info);
 
         _actions.SendMessage(info.ToString());
-        OnPersonsChanged();
+
+        OnPersonsChanged(
+            PersonsChangeKind.TableAdded,
+            new PersonPlaceChange(GameRole.Player, _state.Players.Count - 1, null, newAccount.Name));
     }
 
     private void DeleteTable(Message message, string[] args, Account host)
@@ -2782,6 +2805,7 @@ public sealed class Game : MessageHandler
 
         var account = _state.Players[index];
         var isOnline = account.IsConnected;
+        var oldName = account.Name;
 
         _state.BeginUpdatePersons("DeleteTable " + message.Text);
 
@@ -2836,7 +2860,7 @@ public sealed class Game : MessageHandler
             }
         }
 
-        OnPersonsChanged();
+        OnPersonsChanged(PersonsChangeKind.TableRemoved, new PersonPlaceChange(GameRole.Player, index, oldName, null));
     }
 
     /// <summary>
@@ -3230,6 +3254,7 @@ public sealed class Game : MessageHandler
         }
 
         var newAccount = new Account { IsHuman = true, Name = Constants.FreePlace };
+        var oldName = account.Name;
 
         _state.BeginUpdatePersons("FreeTable " + message.Text);
 
@@ -3264,7 +3289,7 @@ public sealed class Game : MessageHandler
 
         _actions.SendMessageWithArgs(Messages.Config, MessageParams.Config_Free, args[2], args[3]);
 
-        OnPersonsChanged();
+        OnPersonsChanged(PersonsChangeKind.Freed, CreatePlaceChange(isPlayer, index, oldName));
     }
 
     private static void InheritAccountState(GamePlayerAccount gamePlayerAccount, ViewerAccount account)
@@ -3316,6 +3341,7 @@ public sealed class Game : MessageHandler
 
         var oldName = account.Name;
         GamePersonAccount? newAccount;
+        PersonPlaceChange? swappedPlace = null;
 
         if (!account.IsHuman)
         {
@@ -3350,18 +3376,31 @@ public sealed class Game : MessageHandler
         }
         else
         {
+            var isShowmanSwapped = _state.ShowMan.Name == replacer && _state.ShowMan.IsHuman;
+            var swappedIndex = isShowmanSwapped ? -1 : _state.Players.FindIndex(p => p.Name == replacer && p.IsHuman);
+
             if (!SetHumanPerson(isPlayer, account, replacer, index))
             {
                 return;
             }
 
             newAccount = account;
+
+            if (isShowmanSwapped || swappedIndex > -1)
+            {
+                swappedPlace = CreatePlaceChange(!isShowmanSwapped, swappedIndex, replacer);
+            }
         }
 
         _actions.ConfigSet(args[2], args[3], args[4], account.IsMale);
 
         InformAvatar(newAccount);
-        OnPersonsChanged();
+
+        var place = CreatePlaceChange(isPlayer, index, oldName);
+
+        OnPersonsChanged(
+            PersonsChangeKind.Replaced,
+            swappedPlace == null ? new[] { place } : new[] { place, swappedPlace });
     }
 
     internal GamePersonAccount? ReplaceComputerShowman(string oldName, string replacer)
@@ -3542,6 +3581,7 @@ public sealed class Game : MessageHandler
         }
 
         var newType = !account.IsHuman;
+        var oldName = account.Name;
         string newName = "";
         bool newIsMale = true;
 
@@ -3650,7 +3690,7 @@ public sealed class Game : MessageHandler
         }
 
         _actions.SendMessageWithArgs(Messages.Config, MessageParams.Config_ChangeType, personType, index, newType ? '+' : '-', newName, newIsMale ? '+' : '-');
-        OnPersonsChanged();
+        OnPersonsChanged(PersonsChangeKind.TypeChanged, CreatePlaceChange(isPlayer, index, oldName));
     }
 
     private GamePlayerAccount CreateNewComputerPlayer(int index, ComputerAccount account)
@@ -3769,6 +3809,7 @@ public sealed class Game : MessageHandler
             return account.Name == name ? false : null;
         }
 
+        var oldName = account.Name;
         _state.BeginUpdatePersons($"Connected {name} as {role} at {index}");
 
         try
@@ -3808,12 +3849,83 @@ public sealed class Game : MessageHandler
             Controller.SendQuestionAnswersToShowman();
         }
 
-        OnPersonsChanged();
+        if (role != GameRole.Viewer)
+        {
+            OnPersonsChanged(
+                PersonsChangeKind.Joined,
+                CreatePlaceChange(role == GameRole.Player, index, oldName));
+        }
 
         return true;
     }
 
-    private void OnPersonsChanged(bool joined = true, bool withError = false) => PersonsChanged?.Invoke(this, joined, withError);
+    private PersonPlaceChange CreatePlaceChange(bool isPlayer, int index, string oldName) =>
+        isPlayer
+            ? new PersonPlaceChange(GameRole.Player, index, oldName, _state.Players[index].Name)
+            : new PersonPlaceChange(GameRole.Showman, -1, oldName, _state.ShowMan.Name);
+
+    private void OnPersonsChanged(PersonsChangeKind kind, PersonPlaceChange place, bool withError = false) =>
+        OnPersonsChanged(kind, new[] { place }, withError);
+
+    // Called under the game lock; the dispatcher takes the same lock before extracting a batch.
+    private void OnPersonsChanged(PersonsChangeKind kind, PersonPlaceChange[] places, bool withError = false)
+    {
+        var persons = _state.Players
+            .Select(p => CreatePersonData(p, GameRole.Player))
+            .Prepend(CreatePersonData(_state.ShowMan, GameRole.Showman))
+            .ToArray();
+
+        _personsChanges.Enqueue(new PersonsChange(kind, places, persons, withError));
+
+        if (!_isRaisingPersonsChanged)
+        {
+            _isRaisingPersonsChanged = true;
+            _ = Task.Run(RaisePersonsChangedAsync);
+        }
+    }
+
+    private async Task RaisePersonsChangedAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                var changes = await _state.TaskLock.WithLockAsync(() =>
+                {
+                    if (_personsChanges.Count == 0)
+                    {
+                        _isRaisingPersonsChanged = false;
+                        return Array.Empty<PersonsChange>();
+                    }
+
+                    var batch = _personsChanges.ToArray();
+                    _personsChanges.Clear();
+                    return batch;
+                });
+
+                if (changes.Length == 0)
+                {
+                    return;
+                }
+
+                foreach (var change in changes)
+                {
+                    try
+                    {
+                        PersonsChanged?.Invoke(this, change);
+                    }
+                    catch (Exception exc)
+                    {
+                        _client.Node.OnError(exc, true);
+                    }
+                }
+            }
+        }
+        catch (Exception exc)
+        {
+            _client.Node.OnError(exc, true);
+        }
+    }
 
     private void InformAvatar(ViewerAccount account)
     {
